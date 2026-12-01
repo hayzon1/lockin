@@ -24,6 +24,12 @@ public class CreateHabitRequest {
     @Size(max = 255, message = "Habit stack cue cannot exceed 255 characters")
     private String habitStackCue;
 
+    @jakarta.validation.constraints.Min(value = 1, message = "Times per day must be at least 1")
+    @jakarta.validation.constraints.Max(value = 12, message = "Times per day cannot be more than 12")
+    private Integer targetCount;
+
+    private java.util.List<@Size(max = 40, message = "A checkpoint name cannot exceed 40 characters") String> checkpoints;
+
     public CreateHabitRequest() {}
 
     public CreateHabitRequest(String name, String description, String category, LocalDate effectiveStartDate) {
@@ -79,5 +85,21 @@ public class CreateHabitRequest {
 
     public void setHabitStackCue(String habitStackCue) {
         this.habitStackCue = habitStackCue;
+    }
+
+    public Integer getTargetCount() {
+        return targetCount;
+    }
+
+    public void setTargetCount(Integer targetCount) {
+        this.targetCount = targetCount;
+    }
+
+    public java.util.List<String> getCheckpoints() {
+        return checkpoints;
+    }
+
+    public void setCheckpoints(java.util.List<String> checkpoints) {
+        this.checkpoints = checkpoints;
     }
 }

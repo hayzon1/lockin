@@ -62,6 +62,12 @@ export interface DailyChecklistItem {
   goalTitle?: string | null;
   twoMinuteVersion?: string | null;
   habitStackCue?: string | null;
+  /** Ticks needed for the day. 1 for most habits, 5 for the daily prayers. */
+  targetCount: number;
+  /** Which ticks are done (slot numbers starting at 0). Used when targetCount is more than 1. */
+  doneSlots: number[];
+  /** Names of the ticks, for example Fajr, Dhuhr, Asr, Maghrib, Isha. */
+  checkpoints: string[];
 }
 
 export interface DailyChecklist {
@@ -273,4 +279,16 @@ export interface TodayLesson {
   totalDays: number;
   completedCount: number;
   lesson: LearningLesson;
+}
+
+export interface DailyStory {
+  date: string;
+  headline: string;
+  body: string;
+  provider: string;
+  habitsDone: number;
+  habitsTotal: number;
+  tasksDone: number;
+  tasksTotal: number;
+  doneItems: string[];
 }

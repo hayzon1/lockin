@@ -27,17 +27,20 @@ public class CalendarService {
     private final HabitRepository habitRepository;
     private final HabitCompletionRepository completionRepository;
     private final DailyTrackingService dailyTrackingService;
+    private final HabitProgressService habitProgressService;
 
     public CalendarService(
             TrackingPeriodRepository periodRepository,
             HabitRepository habitRepository,
             HabitCompletionRepository completionRepository,
-            DailyTrackingService dailyTrackingService
+            DailyTrackingService dailyTrackingService,
+            HabitProgressService habitProgressService
     ) {
         this.periodRepository = periodRepository;
         this.habitRepository = habitRepository;
         this.completionRepository = completionRepository;
         this.dailyTrackingService = dailyTrackingService;
+        this.habitProgressService = habitProgressService;
     }
 
     @Transactional(readOnly = true)
@@ -79,8 +82,9 @@ public class CalendarService {
                         completionRepository.findByHabitIdInAndCompletionDate(ids, date).size();
 
                 int eligibleCount = eligible.size();
+                double credit = habitProgressService.dayCredit(eligible, date);
                 Double percentage = eligibleCount == 0 ? null :
-                        Math.round(((double) completed / eligibleCount) * 1000.0) / 10.0;
+                        Math.round((credit / eligibleCount) * 1000.0) / 10.0;
 
                 int intensity = 0;
                 if (percentage != null && percentage > 0.0) {

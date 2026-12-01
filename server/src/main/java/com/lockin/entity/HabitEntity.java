@@ -43,6 +43,13 @@ public class HabitEntity {
     @Column(name = "display_order", nullable = false)
     private int displayOrder = 0;
 
+    @Column(name = "target_count", nullable = false)
+    private int targetCount = 1;
+
+    /** Names of the daily checkpoints, one per line (for example the five prayers). Empty when not used. */
+    @Column(columnDefinition = "TEXT")
+    private String checkpoints;
+
     @Column(name = "effective_start_date", nullable = false)
     private LocalDate effectiveStartDate;
 
@@ -74,6 +81,23 @@ public class HabitEntity {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = Instant.now();
+    }
+
+    public int getTargetCount() {
+        return Math.max(1, targetCount);
+    }
+
+    public void setTargetCount(int targetCount) {
+        this.targetCount = Math.max(1, targetCount);
+    }
+
+    public java.util.List<String> getCheckpointList() {
+        if (checkpoints == null || checkpoints.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(checkpoints.split("\\n")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+    }
+
+    public void setCheckpointList(java.util.List<String> names) {
+        this.checkpoints = names == null || names.isEmpty() ? null : String.join("\n", names);
     }
 
     public boolean isArchived() {

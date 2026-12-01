@@ -184,11 +184,13 @@ export default function AnalyticsPage() {
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">Individual habit completion rates and active streaks.</p>
               </div>
               <span className="text-xs text-zinc-500 font-mono">
-                {habitAnalytics.length} active {habitAnalytics.length === 1 ? 'habit' : 'habits'}
+                {habitsLoading ? 'Loading...' : `${habitAnalytics.length} active ${habitAnalytics.length === 1 ? 'habit' : 'habits'}`}
               </span>
             </div>
 
-            {habitAnalytics.length === 0 ? (
+            {habitsLoading ? (
+              <p className="text-sm text-zinc-500 py-6 text-center">Loading habits...</p>
+            ) : habitAnalytics.length === 0 ? (
               <p className="text-sm text-zinc-500 py-6 text-center">No habits found in this period.</p>
             ) : (
               <div className="space-y-4">
@@ -250,7 +252,9 @@ export default function AnalyticsPage() {
               <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Actionable Insights</h3>
             </div>
 
-            {insights.length === 0 ? (
+            {insightsLoading ? (
+              <p className="text-xs text-zinc-500">Loading insights...</p>
+            ) : insights.length === 0 ? (
               <p className="text-xs text-zinc-500">
                 Keep tracking habits daily to generate tailored behavioral insights.
               </p>

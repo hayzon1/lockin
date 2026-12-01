@@ -163,21 +163,22 @@ class AnalyticsServiceTest {
         UUID reading = period.getHabits().get(0).getId();
         UUID workout = period.getHabits().get(1).getId();
 
-        // Complete 100% on today.minusDays(1)
-        trackingService.checkHabit(principal, reading, today.minusDays(1));
-        trackingService.checkHabit(principal, workout, today.minusDays(1));
+        LocalDate targetDay = today.minusDays(1);
+        // Complete 100% on targetDay
+        trackingService.checkHabit(principal, reading, targetDay);
+        trackingService.checkHabit(principal, workout, targetDay);
 
         CalendarMonthResponse calendar = calendarService.getMonthView(
-                principal, period.getId(), today.getYear(), today.getMonthValue()
+                principal, period.getId(), targetDay.getYear(), targetDay.getMonthValue()
         );
 
         assertNotNull(calendar);
-        assertEquals(today.getYear(), calendar.getYear());
-        assertEquals(today.getMonthValue(), calendar.getMonth());
+        assertEquals(targetDay.getYear(), calendar.getYear());
+        assertEquals(targetDay.getMonthValue(), calendar.getMonth());
         assertFalse(calendar.getDays().isEmpty());
 
         CalendarDayDto day100 = calendar.getDays().stream()
-                .filter(d -> d.getDate().equals(today.minusDays(1)))
+                .filter(d -> d.getDate().equals(targetDay))
                 .findFirst().orElseThrow();
 
         assertTrue(day100.isInPeriod());

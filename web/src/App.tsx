@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import AppLayout from './layouts/AppLayout';
 import AuthPage, { WELCOME_KEY } from './pages/AuthPage';
 import WelcomeTour from './components/onboarding/WelcomeTour';
+import InstallGate, { shouldAskToInstall } from './components/onboarding/InstallGate';
 import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
@@ -39,6 +40,7 @@ function MainApp() {
   );
 
   const [showWelcome, setShowWelcome] = useState(false);
+  const [installSkipped, setInstallSkipped] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -81,6 +83,11 @@ function MainApp() {
 
   if (showWelcome) {
     return <WelcomeTour nickname={user.fullName ?? ''} onFinish={finishWelcome} />;
+  }
+
+  // Phones only: everyone who is logged in must add LOCKIN to their home screen.
+  if (!installSkipped && shouldAskToInstall()) {
+    return <InstallGate onSkip={() => setInstallSkipped(true)} />;
   }
 
   return (

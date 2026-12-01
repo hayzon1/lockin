@@ -133,6 +133,11 @@ public class AtomicHabitsCoachService {
                 - Include 4 short-term milestones spaced evenly between %s and %s.
                 - Include 4 to 5 daily atomic habits that are realistic, specific, and measurable.
                 - If the user provided an Identity Statement, keep or refine it gently.
+                - Be specific to the exact subject of the goal. Name real concrete activities for that subject
+                  (for example: build a small web page, play a practice game, edit a short clip, solve exercises),
+                  not generic study advice.
+                - Do not mention flashcards, exams or conversation practice unless the goal is actually about them.
+                - Milestones must be things a person can see or show (a finished project, a game won, a clip published).
                 - Keep all text punchy, practical, and motivating.
                 """.formatted(
                 title,
@@ -318,7 +323,9 @@ public class AtomicHabitsCoachService {
                             new HabitPlan("Plan tomorrow's single highest-leverage needle mover", "Write 1 sentence naming tomorrow's #1 revenue/product task", "Before closing my laptop, I will write tomorrow's must-do task on top of my list", "Focus", "Protects your days from getting swallowed by busywork.")
                     )
             );
-            case "LEARNING" -> new GoalBlueprint(
+            case "LEARNING" -> isHandsOnSkill(title, description)
+                    ? handsOnLearningBlueprint(title, userIdentityStatement, d1, d2, d3, d4)
+                    : new GoalBlueprint(
                     "BUILT_IN",
                     firstNonBlank(userIdentityStatement, "I am a curious lifelong learner who practices a little every day."),
                     "Memory and skill acquisition rely on spaced repetition, not marathon cram sessions. Showing up daily keeps neural pathways active and compounding.",
@@ -419,6 +426,39 @@ public class AtomicHabitsCoachService {
                     )
             );
         };
+    }
+
+    private boolean isHandsOnSkill(String title, String description) {
+        String text = ((title != null ? title : "") + " " + (description != null ? description : "")).toLowerCase(Locale.ENGLISH);
+        return containsAny(text, "html", "css", "javascript", "typescript", "react", "sql", "python", "java ", "coding", "programming",
+                "web dev", "photograph", "video edit", "editing", "chess", "guitar", "piano", "drawing", "design", "figma", "excel", "3d");
+    }
+
+    private GoalBlueprint handsOnLearningBlueprint(
+            String title,
+            String userIdentityStatement,
+            LocalDate d1,
+            LocalDate d2,
+            LocalDate d3,
+            LocalDate d4
+    ) {
+        String subject = truncate(title, 60);
+        return new GoalBlueprint(
+                "BUILT_IN",
+                firstNonBlank(userIdentityStatement, "I am a maker who learns by doing a little every day."),
+                "Skills like this are learned by building, not by reading alone. Short daily sessions of lesson plus practice beat long weekend marathons.",
+                List.of(
+                        new MilestonePlan("Learn the basics and finish your first small exercise", "Complete the first lessons and build one tiny working example on your own.", d1),
+                        new MilestonePlan("Build something small without a tutorial", "Make a small project from a blank start, looking things up only when stuck.", d2),
+                        new MilestonePlan("Build and share a bigger project", "Finish a project that uses everything so far and show it to one other person.", d3),
+                        new MilestonePlan("Achieve: " + truncate(title, 120), "Complete a project you are proud of that proves the skill.", d4)
+                ),
+                List.of(
+                        new HabitPlan("Do today's lesson on " + subject, "Open the lesson and read or watch the first 2 minutes", "After breakfast, I will open today's lesson before checking my phone", "Lesson", "A small guided step every day keeps you moving through the material in order."),
+                        new HabitPlan("Practice by building (20 min)", "Type out one small example from today's lesson", "Right after the lesson, I will open my editor or tool and try it myself", "Practice", "Doing the thing yourself is what turns a lesson into a skill."),
+                        new HabitPlan("Note 1 thing you got stuck on", "Write one sentence about what confused you", "Before closing my laptop, I will write one line about what I learned or what was hard", "Reflection", "Naming what was hard shows you what to review tomorrow.")
+                )
+        );
     }
 
     private String detectDomain(String title, String description, String category) {

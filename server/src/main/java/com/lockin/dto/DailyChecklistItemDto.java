@@ -16,6 +16,13 @@ public class DailyChecklistItemDto {
     private String twoMinuteVersion;
     private String habitStackCue;
 
+    /** How many ticks make the habit complete for the day (1 for most habits, 5 for the daily prayers). */
+    private int targetCount = 1;
+    /** Which ticks are done, as slot numbers starting at 0. Only used when targetCount is more than 1. */
+    private java.util.List<Integer> doneSlots = new java.util.ArrayList<>();
+    /** Names of the ticks, for example Fajr, Dhuhr, Asr, Maghrib, Isha. Empty when they have no names. */
+    private java.util.List<String> checkpoints = new java.util.ArrayList<>();
+
     public DailyChecklistItemDto() {}
 
     public DailyChecklistItemDto(
@@ -142,5 +149,29 @@ public class DailyChecklistItemDto {
 
     public void setHabitStackCue(String habitStackCue) {
         this.habitStackCue = habitStackCue;
+    }
+
+    public int getTargetCount() {
+        return targetCount;
+    }
+
+    public void setTargetCount(int targetCount) {
+        this.targetCount = targetCount;
+    }
+
+    public java.util.List<Integer> getDoneSlots() {
+        return doneSlots;
+    }
+
+    public void setDoneSlots(java.util.List<Integer> doneSlots) {
+        this.doneSlots = doneSlots;
+    }
+
+    public java.util.List<String> getCheckpoints() {
+        return checkpoints;
+    }
+
+    public void setCheckpoints(java.util.List<String> checkpoints) {
+        this.checkpoints = checkpoints;
     }
 }
