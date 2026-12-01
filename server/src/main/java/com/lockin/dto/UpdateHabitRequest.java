@@ -16,6 +16,19 @@ public class UpdateHabitRequest {
 
     private Integer displayOrder;
 
+    /** Optional. Null means leave as it is. An empty string clears it. */
+    @Size(max = 200, message = "Two-minute version cannot exceed 200 characters")
+    private String twoMinuteVersion;
+
+    @Size(max = 200, message = "Cue cannot exceed 200 characters")
+    private String habitStackCue;
+
+    /** Optional. How many ticks make the habit complete in a day (1 to 12). */
+    private Integer targetCount;
+
+    /** Optional. Null means unchanged, an empty list clears the names. */
+    private java.util.List<String> checkpoints;
+
     public UpdateHabitRequest() {}
 
     public UpdateHabitRequest(String name, String description, String category, Integer displayOrder) {
@@ -48,6 +61,15 @@ public class UpdateHabitRequest {
     public void setCategory(String category) {
         this.category = category;
     }
+
+    public String getTwoMinuteVersion() { return twoMinuteVersion; }
+    public void setTwoMinuteVersion(String v) { this.twoMinuteVersion = v; }
+    public String getHabitStackCue() { return habitStackCue; }
+    public void setHabitStackCue(String v) { this.habitStackCue = v; }
+    public Integer getTargetCount() { return targetCount; }
+    public void setTargetCount(Integer v) { this.targetCount = v; }
+    public java.util.List<String> getCheckpoints() { return checkpoints; }
+    public void setCheckpoints(java.util.List<String> v) { this.checkpoints = v; }
 
     public Integer getDisplayOrder() {
         return displayOrder;

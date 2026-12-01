@@ -95,7 +95,7 @@ class PeriodServiceTest {
 
         AppException ex = assertThrows(AppException.class, () -> periodService.createPeriod(principalA, second));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("active tracking period already exists"));
+        assertTrue(ex.getMessage().contains("already have an active period"));
     }
 
     @Test
@@ -110,8 +110,8 @@ class PeriodServiceTest {
     }
 
     @Test
-    @DisplayName("Completing a period marks it COMPLETED and makes it read-only")
-    void shouldCompletePeriodAndEnforceReadOnly() {
+    @DisplayName("Completing a period marks it COMPLETED and still allows renaming")
+    void shouldCompletePeriodAndAllowRenaming() {
         CreatePeriodRequest req = new CreatePeriodRequest(
                 "Active Sprint", null, LocalDate.now(), LocalDate.now().plusDays(7), List.of("Habit")
         );
@@ -121,8 +121,9 @@ class PeriodServiceTest {
         assertEquals(PeriodStatus.COMPLETED, completed.getStatus());
 
         UpdatePeriodRequest updateReq = new UpdatePeriodRequest("Modified Name", "New Desc");
-        AppException ex = assertThrows(AppException.class, () -> periodService.updatePeriod(principalA, created.getId(), updateReq));
-        assertTrue(ex.getMessage().contains("read-only"));
+        PeriodResponse renamed = periodService.updatePeriod(principalA, created.getId(), updateReq);
+        assertEquals("Modified Name", renamed.getName());
+        assertEquals(PeriodStatus.COMPLETED, renamed.getStatus());
     }
 
     @Test

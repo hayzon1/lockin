@@ -109,6 +109,8 @@ export async function createPeriod(req: {
   endDate?: string;
   presetDays?: number;
   habitNames?: string[];
+  completeActive?: boolean;
+  carryOverHabits?: boolean;
 }): Promise<TrackingPeriod> {
   const { data } = await api.post<ApiResponse<TrackingPeriod>>('/periods', req);
   return data.data;
@@ -117,6 +119,10 @@ export async function createPeriod(req: {
 export async function completePeriod(periodId: string): Promise<TrackingPeriod> {
   const { data } = await api.post<ApiResponse<TrackingPeriod>>(`/periods/${periodId}/complete`);
   return data.data;
+}
+
+export async function deletePeriod(periodId: string): Promise<void> {
+  await api.delete(`/periods/${periodId}`);
 }
 
 export async function updatePeriod(periodId: string, req: { name?: string; description?: string }): Promise<TrackingPeriod> {
@@ -142,6 +148,10 @@ export async function updateHabit(habitId: string, req: {
   description?: string;
   category?: string;
   displayOrder?: number;
+  twoMinuteVersion?: string;
+  habitStackCue?: string;
+  targetCount?: number;
+  checkpoints?: string[];
 }): Promise<Habit> {
   const { data } = await api.put<ApiResponse<Habit>>(`/habits/${habitId}`, req);
   return data.data;

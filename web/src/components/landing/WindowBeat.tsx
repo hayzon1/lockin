@@ -4,13 +4,13 @@ import type { MotionValue } from 'framer-motion';
 import Beat, { Visual } from './Beat';
 import ScrollStage from './ScrollStage';
 
-const TOTAL = 90;
-const COLS = 15;
-const WINDOWS = [7, 30, 90];
+const TOTAL = 30;
+const COLS = 10;
+const WINDOWS = [7, 14, 30];
 const CHIPS = ['Write 100 words', 'Read 10 pages', 'Walk 20 minutes'];
 
 // Words and calendar start together. The 7 day window is read along with the words,
-// the 30 and 90 day windows are left for after.
+// the 14 and 30 day windows are left for after.
 const SUB_RANGE: [number, number] = [0.24, 0.48];
 const COUNT_AT = [0.06, 0.4, 0.5, 0.66, 0.72, 0.95];
 
@@ -18,7 +18,7 @@ function windowIndex(v: number) {
   return v < 0.5 ? 0 : v < 0.72 ? 1 : 2;
 }
 
-// 63 of 90 days done (70%). A fixed pattern, so every visit looks the same.
+// 21 of 30 days done (70%). A fixed pattern, so every visit looks the same.
 const MISSED = new Set([2, 6, 9]);
 const isDone = (i: number) => !MISSED.has((i * 7 + 3) % 10);
 const DONE_BEFORE = Array.from({ length: TOTAL + 1 }, (_, n) =>
@@ -42,8 +42,8 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
   const [active, setActive] = useState(() => windowIndex(v.get()));
   useMotionValueEvent(v, 'change', (v) => setActive(windowIndex(v)));
 
-  // Cells fill to 7, then 30, then 90 as you scroll.
-  const count = useTransform(v, COUNT_AT, [0, 7, 7, 30, 30, TOTAL]);
+  // Cells fill to 7, then 14, then 30 as you scroll.
+  const count = useTransform(v, COUNT_AT, [0, 7, 7, 14, 14, TOTAL]);
   const doneText = useTransform(count, (c) => {
     const n = Math.min(TOTAL, Math.floor(c));
     return `${DONE_BEFORE[n]} of ${n} days done`;
@@ -59,8 +59,8 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
         subReveal="marker"
         subRange={SUB_RANGE}
         label="The short game"
-        title="Break it into windows: 7, 30 or 90 days."
-        sub="Pick a tracking period and move your goal's habits into it. One active period at a time keeps you focused."
+        title="Break it into windows: 7, 14 or 30 days."
+        sub="Pick a tracking period and move your goal's habits into it. One active period at a time keeps you focused. Finish a window, start the next one, and keep everything."
       />
       <Visual p={p} from={0.06} className="mt-6 w-full max-w-sm sm:max-w-md">
         <motion.div style={{ opacity: chipOpacity, y: chipY }} className="flex flex-wrap justify-center gap-2">
@@ -91,7 +91,7 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
 
         <div
           role="img"
-          aria-label="A calendar of 90 days filling in, first 7, then 30, then 90"
+          aria-label="A calendar of 30 days filling in, first 7, then 14, then 30"
           className="mt-5 grid gap-1"
           style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
         >

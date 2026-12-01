@@ -4,6 +4,7 @@ import com.lockin.dto.CalendarDayDto;
 import com.lockin.dto.CalendarMonthResponse;
 import com.lockin.dto.DailyChecklistResponse;
 import com.lockin.entity.HabitEntity;
+import com.lockin.entity.PeriodStatus;
 import com.lockin.entity.TrackingPeriodEntity;
 import com.lockin.exception.AppException;
 import com.lockin.repository.HabitCompletionRepository;
@@ -52,7 +53,9 @@ public class CalendarService {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
                 .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
 
-        List<HabitEntity> habits = habitRepository.findByPeriodIdAndUserIdOrderByDisplayOrderAsc(periodId, principal.getId());
+        // Every period of the user, so days of earlier periods stay in the heatmap after a new one starts.
+        List<TrackingPeriodEntity> allPeriods = periodRepository.findByUserIdOrderByStartDateDesc(principal.getId());
+        Map<UUID, List<HabitEntity>> habitsByPeriod = new HashMap<>();
         YearMonth ym = YearMonth.of(year, month);
         LocalDate today = LocalDate.now();
 
@@ -61,9 +64,16 @@ public class CalendarService {
 
         for (int day = 1; day <= daysInMonth; day++) {
             LocalDate date = ym.atDay(day);
-            boolean inPeriod = !date.isBefore(period.getStartDate()) && !date.isAfter(period.getEndDate());
             boolean isFuture = date.isAfter(today);
             boolean isToday = date.isEqual(today);
+            // The active period wins for a date. Past days not covered by it belong to the latest earlier period.
+            TrackingPeriodEntity owner = allPeriods.stream()
+                    .filter(p -> p.getStatus() == PeriodStatus.ACTIVE && covers(p, date))
+                    .findFirst()
+                    .orElseGet(() -> isFuture ? null : allPeriods.stream().filter(p -> covers(p, date)).findFirst().orElse(null));
+            boolean inPeriod = owner != null;
+            List<HabitEntity> habits = owner == null ? List.of() : habitsByPeriod.computeIfAbsent(owner.getId(),
+                    id -> habitRepository.findByPeriodIdAndUserIdOrderByDisplayOrderAsc(id, principal.getId()));
 
             if (!inPeriod) {
                 days.add(new CalendarDayDto(date, day, false, 0, 0, null, 0, isFuture, isToday));
@@ -111,6 +121,10 @@ public class CalendarService {
                 period.getName(),
                 days
         );
+    }
+
+    private static boolean covers(TrackingPeriodEntity p, LocalDate date) {
+        return !date.isBefore(p.getStartDate()) && !date.isAfter(p.getEndDate());
     }
 
     @Transactional(readOnly = true)

@@ -15,6 +15,8 @@ public class HabitDto {
     private String goalTitle;
     private String twoMinuteVersion;
     private String habitStackCue;
+    private int targetCount = 1;
+    private java.util.List<String> checkpoints = java.util.List.of();
 
     public HabitDto() {}
 
@@ -46,6 +48,20 @@ public class HabitDto {
         this.goalTitle = goalTitle;
         this.twoMinuteVersion = twoMinuteVersion;
         this.habitStackCue = habitStackCue;
+    }
+
+    public HabitDto withTarget(int targetCount, java.util.List<String> checkpoints) {
+        this.targetCount = targetCount;
+        this.checkpoints = checkpoints == null ? java.util.List.of() : checkpoints;
+        return this;
+    }
+
+    public int getTargetCount() {
+        return targetCount;
+    }
+
+    public java.util.List<String> getCheckpoints() {
+        return checkpoints;
     }
 
     public UUID getId() {

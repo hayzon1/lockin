@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 export default function PeriodsPage() {
@@ -19,6 +21,8 @@ export default function PeriodsPage() {
   const [presetDays, setPresetDays] = useState<number>(30);
   const [initialHabits, setInitialHabits] = useState(['', '', '']);
   const [error, setError] = useState<string | null>(null);
+  const [finishOld, setFinishOld] = useState(true);
+  const [carryOver, setCarryOver] = useState(true);
 
   const { data: periods, isLoading } = useQuery({
     queryKey: ['periods'],
@@ -42,6 +46,91 @@ export default function PeriodsPage() {
       }
     },
   });
+
+  type EditHabit = { id: string | null; name: string; times: number; originalName: string; originalTimes: number; removed: boolean };
+  const [editing, setEditing] = useState<{
+    id: string;
+    name: string;
+    description: string;
+    locked: boolean;
+    habits: EditHabit[];
+  } | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const refreshAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['periods'] });
+    queryClient.invalidateQueries({ queryKey: ['activePeriod'] });
+    queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
+    queryClient.invalidateQueries({ queryKey: ['calendarMonth'] });
+  };
+
+  const editMutation = useMutation({
+    mutationFn: async (v: NonNullable<typeof editing>) => {
+      await api.updatePeriod(v.id, { name: v.name, description: v.description });
+      if (v.locked) return;
+      for (const h of v.habits) {
+        const name = h.name.trim();
+        if (h.id === null) {
+          if (!h.removed && name) await api.createHabit(v.id, { name, targetCount: h.times > 1 ? h.times : undefined });
+        } else if (h.removed) {
+          await api.archiveHabit(h.id);
+        } else if (name && (name !== h.originalName || h.times !== h.originalTimes)) {
+          await api.updateHabit(h.id, {
+            name,
+            targetCount: h.times,
+            // Changing the count would no longer match the checkpoint names, so they are cleared.
+            checkpoints: h.times !== h.originalTimes ? [] : undefined,
+          });
+        }
+      }
+    },
+    onSuccess: () => {
+      refreshAll();
+      setEditing(null);
+      setEditError(null);
+    },
+    onError: (err: unknown) => {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setEditError(e?.response?.data?.message || e?.message || 'Could not save the changes');
+    },
+  });
+
+  const openEdit = (period: NonNullable<typeof periods>[number]) => {
+    setEditError(null);
+    setEditing({
+      id: period.id,
+      name: period.name,
+      description: period.description ?? '',
+      locked: period.status === 'COMPLETED',
+      habits: period.habits
+        .filter((h) => !h.archived)
+        .map((h) => ({
+          id: h.id,
+          name: h.name,
+          originalName: h.name,
+          times: h.targetCount ?? 1,
+          originalTimes: h.targetCount ?? 1,
+          removed: false,
+        })),
+    });
+  };
+
+  const patchHabit = (index: number, patch: Partial<EditHabit>) => {
+    setEditing((cur) => cur && { ...cur, habits: cur.habits.map((h, i) => (i === index ? { ...h, ...patch } : h)) });
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: api.deletePeriod,
+    onSuccess: refreshAll,
+  });
+
+  const handleDelete = (id: string, name: string) => {
+    if (window.confirm(`Delete "${name}"? This permanently removes the period with all its habits and ticks. It cannot be undone.`)) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const activePeriod = periods?.find((p) => p.status === 'ACTIVE');
 
   const completeMutation = useMutation({
     mutationFn: api.completePeriod,
@@ -90,6 +179,8 @@ export default function PeriodsPage() {
       startDate,
       presetDays,
       habitNames: validHabits.length > 0 ? validHabits : undefined,
+      completeActive: activePeriod ? finishOld : undefined,
+      carryOverHabits: activePeriod && finishOld ? carryOver : undefined,
     });
   };
 
@@ -159,6 +250,24 @@ export default function PeriodsPage() {
                     </span>
                   </div>
 
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => openEdit(period)}
+                      className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 cursor-pointer"
+                      title="Edit name and description"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(period.id, period.name)}
+                      disabled={deleteMutation.isPending}
+                      className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-rose-500 flex items-center gap-1 cursor-pointer"
+                      title="Delete this period"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
                   {isActive && (
                     <button
                       onClick={() => completeMutation.mutate(period.id)}
@@ -170,6 +279,7 @@ export default function PeriodsPage() {
                       <span>Complete Period</span>
                     </button>
                   )}
+                  </div>
                 </div>
 
                 <h3 className="text-base font-bold text-zinc-900 dark:text-white tracking-tight mb-1">
@@ -194,6 +304,121 @@ export default function PeriodsPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Edit Period Modal */}
+      {editing && (
+        <div className="fixed inset-0 bg-black/50 dark:bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (editing.name.trim()) editMutation.mutate(editing);
+            }}
+            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <h3 className="text-base font-bold text-zinc-900 dark:text-white">Edit period</h3>
+            {editError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">
+                {editError}
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1">Name</label>
+              <input
+                value={editing.name}
+                maxLength={128}
+                required
+                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1">Description</label>
+              <textarea
+                rows={2}
+                value={editing.description}
+                onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
+                Daily habits
+              </label>
+              {editing.locked ? (
+                <p className="text-xs text-zinc-500">This period is finished, so its habits can't be changed.</p>
+              ) : (
+                <div className="space-y-2">
+                  {editing.habits.map((h, i) => (
+                    <div key={h.id ?? `new-${i}`} className="flex items-center gap-2">
+                      <input
+                        value={h.name}
+                        maxLength={128}
+                        disabled={h.removed}
+                        placeholder="Habit name"
+                        onChange={(e) => patchHabit(i, { name: e.target.value })}
+                        className={`flex-1 min-w-0 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 ${
+                          h.removed ? 'line-through opacity-50' : ''
+                        }`}
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={12}
+                        value={h.times}
+                        disabled={h.removed}
+                        title="Times per day"
+                        onChange={(e) => patchHabit(i, { times: Math.min(12, Math.max(1, Number(e.target.value) || 1)) })}
+                        className="w-12 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-300 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
+                      />
+                      <span className="text-[10px] text-zinc-500">x/day</span>
+                      <button
+                        type="button"
+                        onClick={() => patchHabit(i, { removed: !h.removed })}
+                        className="text-[11px] text-zinc-400 hover:text-rose-500 cursor-pointer"
+                      >
+                        {h.removed ? 'Undo' : 'Remove'}
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditing((cur) =>
+                        cur && {
+                          ...cur,
+                          habits: [...cur.habits, { id: null, name: '', times: 1, originalName: '', originalTimes: 1, removed: false }],
+                        },
+                      )
+                    }
+                    className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 cursor-pointer"
+                  >
+                    + Add a habit
+                  </button>
+                  <p className="text-[10px] text-zinc-500">
+                    Changing times per day clears that habit's checkpoint names, for example the prayer names.
+                  </p>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editMutation.isPending}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer"
+              >
+                Save
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -247,6 +472,25 @@ export default function PeriodsPage() {
                   className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
+
+              {activePeriod && (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
+                  <p className="text-xs text-zinc-700 dark:text-zinc-300">
+                    You are in <span className="font-semibold">{activePeriod.name}</span> right now. Only one period can be active.
+                    Finishing it keeps all your ticks, streaks and stories.
+                  </p>
+                  <label className="flex items-center gap-2 text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer">
+                    <input type="checkbox" checked={finishOld} onChange={(e) => setFinishOld(e.target.checked)} className="accent-emerald-500" />
+                    Finish "{activePeriod.name}" and start this one
+                  </label>
+                  {finishOld && (
+                    <label className="flex items-center gap-2 text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer">
+                      <input type="checkbox" checked={carryOver} onChange={(e) => setCarryOver(e.target.checked)} className="accent-emerald-500" />
+                      Bring my current habits over to the new period
+                    </label>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

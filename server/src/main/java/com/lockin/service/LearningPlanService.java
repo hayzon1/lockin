@@ -262,6 +262,8 @@ public class LearningPlanService {
                   Photography and video editing use well-reviewed free YouTube lessons or the software maker's official tutorials.
                   For any other subject choose the best equivalent.
                 - Only use URLs you actually saw in search results. Never invent a URL. If you are not sure of the exact page, use the section page of that site.
+                - For YouTube, only give a video link if you saw that exact video in search results. Never guess a video ID.
+                  Prefer well-known channels and videos that are still online. If you did not see a real video for that day, use a READ or PRACTICE resource instead.
                 - The plan must progress: basics first, then build up. Include a practice or small project day every few days, and a final project or review near the end.
                 - Teach in the order a beginner needs: introductions before details, and each idea after the ideas it depends on.
                 - Use a different page for every day. Do not repeat a URL. A big course page may be used again only on the very last day.
@@ -473,10 +475,34 @@ public class LearningPlanService {
             String scheme = uri.getScheme();
             if (scheme == null || !(scheme.equals("https") || scheme.equals("http")) || uri.getHost() == null) return false;
             if (!isPublicHost(uri.getHost())) return false;
+            if (isYouTubeVideo(uri)) return youTubeVideoExists(url);
             int status = probe(uri, "HEAD");
             if (status == 400 || status == 405 || status == 501) status = probe(uri, "GET");
             // 3xx means the page exists. 401, 403 and 429 are bot protection on real sites.
             return (status >= 200 && status < 400) || status == 401 || status == 403 || status == 429;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private boolean isYouTubeVideo(URI uri) {
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        if (host.equals("youtu.be")) return path.length() > 1;
+        boolean yt = host.equals("youtube.com") || host.endsWith(".youtube.com");
+        return yt && (path.equals("/watch") || path.startsWith("/shorts/") || path.equals("/playlist"));
+    }
+
+    /**
+     * YouTube answers 200 for any video address, even invented ones, so a normal check says yes to dead videos.
+     * The oEmbed service tells the truth: 404 or 400 means the video is gone or never existed.
+     * 401 means it exists but cannot be embedded, which still plays on YouTube.
+     */
+    private boolean youTubeVideoExists(String url) {
+        try {
+            URI oembed = URI.create("https://www.youtube.com/oembed?format=json&url=" + URLEncoder.encode(url, StandardCharsets.UTF_8));
+            int status = probe(oembed, "GET");
+            return status == 200 || status == 401;
         } catch (Exception ex) {
             return false;
         }
