@@ -24,6 +24,12 @@ public class CreatePeriodRequest {
 
     private List<String> habitNames;
 
+    /** Finish the current active period (its data stays) so this one can start. */
+    private Boolean completeActive;
+
+    /** Copy the habits of the period being finished into this new one. */
+    private Boolean carryOverHabits;
+
     public CreatePeriodRequest() {}
 
     public CreatePeriodRequest(String name, String description, LocalDate startDate, LocalDate endDate, List<String> habitNames) {
@@ -90,5 +96,21 @@ public class CreatePeriodRequest {
 
     public void setHabitNames(List<String> habitNames) {
         this.habitNames = habitNames;
+    }
+
+    public Boolean getCompleteActive() {
+        return completeActive;
+    }
+
+    public void setCompleteActive(Boolean completeActive) {
+        this.completeActive = completeActive;
+    }
+
+    public Boolean getCarryOverHabits() {
+        return carryOverHabits;
+    }
+
+    public void setCarryOverHabits(Boolean carryOverHabits) {
+        this.carryOverHabits = carryOverHabits;
     }
 }

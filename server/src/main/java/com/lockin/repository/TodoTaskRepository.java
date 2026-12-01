@@ -13,5 +13,6 @@ public interface TodoTaskRepository extends JpaRepository<TodoTaskEntity, UUID> 
     List<TodoTaskEntity> findByUserIdAndDueDateGreaterThanEqualOrderByDueDateAscCompletedAscDisplayOrderAscCreatedAtAsc(UUID userId, LocalDate fromDate);
     List<TodoTaskEntity> findByUserIdAndCompletedFalseAndDueDateBeforeOrderByDueDateAscCreatedAtAsc(UUID userId, LocalDate beforeDate);
     List<TodoTaskEntity> findByUserIdOrderByDueDateAscCompletedAscDisplayOrderAscCreatedAtAsc(UUID userId);
+    List<TodoTaskEntity> findByGoalIdAndUserId(UUID goalId, UUID userId);
     Optional<TodoTaskEntity> findByIdAndUserId(UUID id, UUID userId);
 }

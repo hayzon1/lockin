@@ -43,6 +43,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const [newHabitName, setNewHabitName] = useState('');
   const [isAddingHabit, setIsAddingHabit] = useState(false);
   const [newHabitTimes, setNewHabitTimes] = useState(1);
+  const [salahAdded, setSalahAdded] = useState(false);
 
   // Active Period
   const { data: activePeriod, isLoading: periodLoading } = useQuery({
@@ -225,13 +226,29 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     }
   };
 
+  const archiveHabitMutation = useMutation({
+    mutationFn: (habitId: string) => api.archiveHabit(habitId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
+      queryClient.invalidateQueries({ queryKey: ['activePeriod'] });
+      queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
+      setSalahAdded(false);
+    },
+  });
+
+  const handleRemoveHabit = (habitId: string, name: string) => {
+    if (window.confirm(`Remove "${name}" from your daily habits?`)) archiveHabitMutation.mutate(habitId);
+  };
+
   const addPrayerPreset = () => {
-    if (!activePeriod) return;
+    if (!activePeriod || salahAdded || addHabitMutation.isPending) return;
+    setSalahAdded(true);
     addHabitMutation.mutate({
       name: 'Salah',
       targetCount: 5,
       checkpoints: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
-    });
+    }, { onError: () => setSalahAdded(false) });
   };
 
   if (periodLoading) {
@@ -408,10 +425,20 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                         >
                           {item.name}
                         </span>
-                        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-                          {item.completed
-                            ? 'Done'
-                            : `${item.doneSlots.length}/${item.targetCount}`}
+                        <span className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            {item.completed
+                              ? 'Done'
+                              : `${item.doneSlots.length}/${item.targetCount}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveHabit(item.habitId, item.name)}
+                            aria-label={`Remove ${item.name}`}
+                            className="text-[11px] text-zinc-400 hover:text-rose-500 cursor-pointer"
+                          >
+                            Remove
+                          </button>
                         </span>
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-2">
@@ -437,8 +464,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </div>
                     </div>
                   ) : (
+                  <div key={item.habitId} className="relative">
                   <button
-                    key={item.habitId}
                     type="button"
                     onClick={() => handleToggleHabit(item.habitId, item.completed)}
                     className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
@@ -511,6 +538,15 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </span>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveHabit(item.habitId, item.name)}
+                    aria-label={`Remove ${item.name}`}
+                    className="absolute top-1.5 right-2.5 text-[10px] text-zinc-400 hover:text-rose-500 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                  </div>
                   )
                 )}
               </div>
@@ -567,14 +603,14 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <span>Add New Daily Habit</span>
                 </button>
               )}
-              {!isAddingHabit && !checklist?.habits.some((h) => h.targetCount === 5 && h.name === 'Salah') && (
+              {!isAddingHabit && !salahAdded && !checklist?.habits.some((h) => h.targetCount === 5 && h.name === 'Salah') && (
                 <button
                   type="button"
                   onClick={addPrayerPreset}
                   disabled={addHabitMutation.isPending}
                   className="mt-1 text-xs text-zinc-500 hover:text-emerald-500 cursor-pointer py-1"
                 >
-                  + Five daily prayers (Salah, 5x)
+                  + Five daily Salah
                 </button>
               )}
             </div>

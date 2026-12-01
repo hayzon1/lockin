@@ -80,6 +80,14 @@ public class HabitService {
                 .filter(n -> n != null && !n.isBlank())
                 .map(n -> n.trim().replaceAll("[\\r\\n]+", " "))
                 .toList();
+        if (target > 1) {
+            String wanted = request.getName().trim();
+            boolean dup = existing.stream().anyMatch(h -> !h.isArchived()
+                    && h.getTargetCount() > 1 && h.getName().trim().equalsIgnoreCase(wanted));
+            if (dup) {
+                throw new AppException("You already have \"" + wanted + "\" in this period", HttpStatus.CONFLICT);
+            }
+        }
         if (!names.isEmpty() && names.size() != target) {
             throw new AppException("Give one name for each time per day, or none", HttpStatus.BAD_REQUEST);
         }
@@ -119,6 +127,28 @@ public class HabitService {
         }
         if (request.getDisplayOrder() != null) {
             habit.setDisplayOrder(request.getDisplayOrder());
+        }
+        if (request.getTwoMinuteVersion() != null) {
+            habit.setTwoMinuteVersion(request.getTwoMinuteVersion().isBlank() ? null : request.getTwoMinuteVersion().trim());
+        }
+        if (request.getHabitStackCue() != null) {
+            habit.setHabitStackCue(request.getHabitStackCue().isBlank() ? null : request.getHabitStackCue().trim());
+        }
+        if (request.getTargetCount() != null || request.getCheckpoints() != null) {
+            int target = request.getTargetCount() != null ? request.getTargetCount() : habit.getTargetCount();
+            if (target < 1 || target > 12) {
+                throw new AppException("Times per day must be between 1 and 12", HttpStatus.BAD_REQUEST);
+            }
+            java.util.List<String> names = request.getCheckpoints() != null
+                    ? request.getCheckpoints().stream().filter(n -> n != null && !n.isBlank())
+                            .map(n -> n.trim().replaceAll("[\\r\\n]+", " ")).toList()
+                    : (request.getTargetCount() != null && target != habit.getTargetCount()
+                            ? java.util.List.<String>of() : habit.getCheckpointList());
+            if (!names.isEmpty() && names.size() != target) {
+                throw new AppException("Give one name for each time per day, or none", HttpStatus.BAD_REQUEST);
+            }
+            habit.setTargetCount(target);
+            habit.setCheckpointList(names);
         }
 
         HabitEntity updated = habitRepository.save(habit);
@@ -176,6 +206,6 @@ public class HabitService {
                 entity.getGoal() != null ? entity.getGoal().getTitle() : null,
                 entity.getTwoMinuteVersion(),
                 entity.getHabitStackCue()
-        );
+        ).withTarget(entity.getTargetCount(), entity.getCheckpointList());
     }
 }

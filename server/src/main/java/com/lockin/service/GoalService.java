@@ -24,6 +24,7 @@ public class GoalService {
     private final HabitRepository habitRepository;
     private final HabitCompletionRepository completionRepository;
     private final AtomicHabitsCoachService coachService;
+    private final com.lockin.repository.TodoTaskRepository taskRepository;
 
     public GoalService(
             LongTermGoalRepository goalRepository,
@@ -32,8 +33,10 @@ public class GoalService {
             TrackingPeriodRepository periodRepository,
             HabitRepository habitRepository,
             HabitCompletionRepository completionRepository,
-            AtomicHabitsCoachService coachService
+            AtomicHabitsCoachService coachService,
+            com.lockin.repository.TodoTaskRepository taskRepository
     ) {
+        this.taskRepository = taskRepository;
         this.goalRepository = goalRepository;
         this.milestoneRepository = milestoneRepository;
         this.userRepository = userRepository;
@@ -161,6 +164,16 @@ public class GoalService {
     public void deleteGoal(UserPrincipal principal, UUID goalId) {
         LongTermGoalEntity goal = goalRepository.findByIdAndUserId(goalId, principal.getId())
                 .orElseThrow(() -> new AppException("Long-term goal not found", HttpStatus.NOT_FOUND));
+        // The goal's own daily habits and open tasks go with it. Finished tasks stay in history.
+        Instant now = Instant.now();
+        for (HabitEntity h : habitRepository.findByGoalIdAndUserId(goalId, principal.getId())) {
+            if (!h.isArchived()) {
+                h.setArchivedAt(now);
+                habitRepository.save(h);
+            }
+        }
+        taskRepository.deleteAll(taskRepository.findByGoalIdAndUserId(goalId, principal.getId()).stream()
+                .filter(t -> !t.isCompleted()).toList());
         goalRepository.delete(goal);
     }
 

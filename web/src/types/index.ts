@@ -33,6 +33,8 @@ export interface Habit {
   goalTitle?: string | null;
   twoMinuteVersion?: string | null;
   habitStackCue?: string | null;
+  targetCount?: number;
+  checkpoints?: string[];
 }
 
 export interface TrackingPeriod {

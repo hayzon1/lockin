@@ -4,11 +4,15 @@ import com.lockin.dto.CreatePeriodRequest;
 import com.lockin.dto.HabitDto;
 import com.lockin.dto.PeriodResponse;
 import com.lockin.dto.UpdatePeriodRequest;
+import com.lockin.entity.HabitCompletionEntity;
 import com.lockin.entity.HabitEntity;
+import com.lockin.entity.HabitProgressEntity;
 import com.lockin.entity.PeriodStatus;
 import com.lockin.entity.TrackingPeriodEntity;
 import com.lockin.entity.UserEntity;
 import com.lockin.exception.AppException;
+import com.lockin.repository.HabitCompletionRepository;
+import com.lockin.repository.HabitProgressRepository;
 import com.lockin.repository.TrackingPeriodRepository;
 import com.lockin.repository.UserRepository;
 import com.lockin.security.UserPrincipal;
@@ -28,9 +32,19 @@ public class PeriodService {
     private final TrackingPeriodRepository periodRepository;
     private final UserRepository userRepository;
 
-    public PeriodService(TrackingPeriodRepository periodRepository, UserRepository userRepository) {
+    private final HabitCompletionRepository completionRepository;
+    private final HabitProgressRepository progressRepository;
+
+    public PeriodService(
+            TrackingPeriodRepository periodRepository,
+            UserRepository userRepository,
+            HabitCompletionRepository completionRepository,
+            HabitProgressRepository progressRepository
+    ) {
         this.periodRepository = periodRepository;
         this.userRepository = userRepository;
+        this.completionRepository = completionRepository;
+        this.progressRepository = progressRepository;
     }
 
     @Transactional
@@ -43,8 +57,14 @@ public class PeriodService {
         }
 
         UUID userId = principal.getId();
-        if (periodRepository.existsByUserIdAndStatus(userId, PeriodStatus.ACTIVE)) {
-            throw new AppException("An active tracking period already exists. Complete or archive it before starting a new one.", HttpStatus.CONFLICT);
+        TrackingPeriodEntity previous = periodRepository.findByUserIdAndStatus(userId, PeriodStatus.ACTIVE).orElse(null);
+        if (previous != null) {
+            if (!Boolean.TRUE.equals(request.getCompleteActive())) {
+                throw new AppException("You already have an active period. Finish it first, or tick the box to finish it and start this one. Your old data stays.", HttpStatus.CONFLICT);
+            }
+            // Finishing is not deleting: every tick, streak and story of the old period stays.
+            previous.setStatus(PeriodStatus.COMPLETED);
+            periodRepository.save(previous);
         }
 
         UserEntity user = userRepository.findById(userId)
@@ -58,20 +78,63 @@ public class PeriodService {
                 endDate
         );
 
+        List<HabitEntity> habits = new ArrayList<>();
+        java.util.Map<HabitEntity, HabitEntity> carried = new java.util.LinkedHashMap<>();
+        int order = 0;
+        if (previous != null && Boolean.TRUE.equals(request.getCarryOverHabits())) {
+            for (HabitEntity old : previous.getHabits()) {
+                if (old.isArchived()) continue;
+                HabitEntity copy = new HabitEntity(user, period, old.getName(), startDate, order++);
+                copy.setDescription(old.getDescription());
+                copy.setCategory(old.getCategory());
+                copy.setTwoMinuteVersion(old.getTwoMinuteVersion());
+                copy.setHabitStackCue(old.getHabitStackCue());
+                copy.setGoal(old.getGoal());
+                copy.setTargetCount(old.getTargetCount());
+                copy.setCheckpointList(old.getCheckpointList());
+                habits.add(copy);
+                carried.put(old, copy);
+            }
+        }
         if (request.getHabitNames() != null && !request.getHabitNames().isEmpty()) {
-            List<HabitEntity> habits = new ArrayList<>();
-            int order = 0;
             for (String rawName : request.getHabitNames()) {
                 if (rawName != null && !rawName.trim().isEmpty()) {
                     HabitEntity habit = new HabitEntity(user, period, rawName.trim(), startDate, order++);
                     habits.add(habit);
                 }
             }
-            period.setHabits(habits);
         }
+        if (!habits.isEmpty()) period.setHabits(habits);
 
         TrackingPeriodEntity saved = periodRepository.save(period);
+        copyRecentTicks(user, carried, startDate);
         return toResponse(saved);
+    }
+
+    /**
+     * Ticks made from the new start date up to today are copied onto the carried-over habits,
+     * so starting a new period halfway through the day does not wipe today's progress.
+     * The old period keeps its own copy, so nothing is lost there.
+     */
+    private void copyRecentTicks(UserEntity user, java.util.Map<HabitEntity, HabitEntity> carried, LocalDate from) {
+        LocalDate today = LocalDate.now();
+        if (from.isAfter(today)) return;
+        for (var pair : carried.entrySet()) {
+            HabitEntity old = pair.getKey();
+            HabitEntity copy = pair.getValue();
+            for (HabitCompletionEntity c : completionRepository.findByHabitIdOrderByCompletionDateAsc(old.getId())) {
+                LocalDate d = c.getCompletionDate();
+                if (!d.isBefore(from) && !d.isAfter(today)) {
+                    completionRepository.save(new HabitCompletionEntity(user, copy, d));
+                }
+            }
+            for (HabitProgressEntity p : progressRepository.findByHabitId(old.getId())) {
+                LocalDate d = p.getProgressDate();
+                if (!d.isBefore(from) && !d.isAfter(today)) {
+                    progressRepository.save(new HabitProgressEntity(user, copy, d, p.getSlot()));
+                }
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -101,10 +164,7 @@ public class PeriodService {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
                 .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
 
-        if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Completed tracking periods are read-only and cannot be modified", HttpStatus.BAD_REQUEST);
-        }
-
+        // Renaming is always allowed, including finished periods. Ticks and dates stay untouched.
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
             period.setName(request.getName().trim());
         }
@@ -124,6 +184,14 @@ public class PeriodService {
         period.setStatus(PeriodStatus.COMPLETED);
         TrackingPeriodEntity updated = periodRepository.save(period);
         return toResponse(updated);
+    }
+
+    /** Removes the period with its habits, ticks and progress. Cannot be undone. */
+    @Transactional
+    public void deletePeriod(UserPrincipal principal, UUID periodId) {
+        TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
+                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+        periodRepository.delete(period);
     }
 
     private PeriodResponse toResponse(TrackingPeriodEntity entity) {
@@ -154,7 +222,7 @@ public class PeriodService {
                         h.getGoal() != null ? h.getGoal().getTitle() : null,
                         h.getTwoMinuteVersion(),
                         h.getHabitStackCue()
-                ))
+                ).withTarget(h.getTargetCount(), h.getCheckpointList()))
                 .toList()
                 : List.of();
 

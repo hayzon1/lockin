@@ -239,7 +239,8 @@ public class DailyTrackingService {
         }
         if (habit.getArchivedAt() != null) {
             LocalDate archiveDate = LocalDate.ofInstant(habit.getArchivedAt(), ZoneId.of("UTC"));
-            return !date.isAfter(archiveDate);
+            // The archive day itself is gone too, so a habit you remove disappears right away. Past days stay in history.
+            return date.isBefore(archiveDate);
         }
         return true;
     }

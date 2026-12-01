@@ -27,6 +27,9 @@ function Cta({ onGetStarted }: { onGetStarted: () => void }) {
         <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
         Private by default. No leaderboards.
       </p>
+      <p className="max-w-xs text-center text-sm text-zinc-600 dark:text-zinc-400">
+        Fall off? No wahala. Start a fresh period, your old days no go vanish.
+      </p>
     </div>
   );
 }

@@ -70,6 +70,15 @@ public class PeriodController {
         return ResponseEntity.ok(ApiResponse.success(response, "Tracking period updated successfully"));
     }
 
+    @DeleteMapping("/{periodId}")
+    public ResponseEntity<ApiResponse<Void>> deletePeriod(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID periodId
+    ) {
+        periodService.deletePeriod(principal, periodId);
+        return ResponseEntity.ok(ApiResponse.success(null, "Tracking period deleted"));
+    }
+
     @PostMapping("/{periodId}/complete")
     public ResponseEntity<ApiResponse<PeriodResponse>> completePeriod(
             @AuthenticationPrincipal UserPrincipal principal,

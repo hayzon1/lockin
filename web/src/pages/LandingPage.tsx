@@ -1,4 +1,5 @@
 import { motion, useScroll, useSpring } from 'framer-motion';
+import AutoPlay from '../components/landing/AutoPlay';
 import LandingHeader from '../components/landing/LandingHeader';
 import HeroBeat from '../components/landing/HeroBeat';
 import ProblemBeat from '../components/landing/ProblemBeat';
@@ -22,6 +23,7 @@ export default function LandingPage({ onLogin, onGetStarted }: LandingPageProps)
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
       <LandingHeader onLogin={onLogin} />
+      <AutoPlay />
       <motion.div
         aria-hidden
         style={{ scaleX: bar }}
