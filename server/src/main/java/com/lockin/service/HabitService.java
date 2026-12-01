@@ -75,6 +75,17 @@ public class HabitService {
         habit.setTwoMinuteVersion(request.getTwoMinuteVersion() != null && !request.getTwoMinuteVersion().isBlank() ? request.getTwoMinuteVersion().trim() : null);
         habit.setHabitStackCue(request.getHabitStackCue() != null && !request.getHabitStackCue().isBlank() ? request.getHabitStackCue().trim() : null);
 
+        int target = request.getTargetCount() != null ? request.getTargetCount() : 1;
+        List<String> names = request.getCheckpoints() == null ? List.of() : request.getCheckpoints().stream()
+                .filter(n -> n != null && !n.isBlank())
+                .map(n -> n.trim().replaceAll("[\\r\\n]+", " "))
+                .toList();
+        if (!names.isEmpty() && names.size() != target) {
+            throw new AppException("Give one name for each time per day, or none", HttpStatus.BAD_REQUEST);
+        }
+        habit.setTargetCount(target);
+        habit.setCheckpointList(names);
+
         HabitEntity saved = habitRepository.save(habit);
         return toDto(saved);
     }

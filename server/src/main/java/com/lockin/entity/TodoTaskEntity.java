@@ -43,6 +43,10 @@ public class TodoTaskEntity {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    /** True once the push for the scheduled time has gone out. Reset when the date or time changes. */
+    @Column(nullable = false)
+    private boolean reminded = false;
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder = 0;
 
@@ -110,6 +114,7 @@ public class TodoTaskEntity {
     }
 
     public void setDueDate(LocalDate dueDate) {
+        if (!java.util.Objects.equals(this.dueDate, dueDate)) this.reminded = false;
         this.dueDate = dueDate;
     }
 
@@ -117,7 +122,16 @@ public class TodoTaskEntity {
         return scheduledTime;
     }
 
+    public boolean isReminded() {
+        return reminded;
+    }
+
+    public void setReminded(boolean reminded) {
+        this.reminded = reminded;
+    }
+
     public void setScheduledTime(String scheduledTime) {
+        if (!java.util.Objects.equals(this.scheduledTime, scheduledTime)) this.reminded = false;
         this.scheduledTime = scheduledTime;
     }
 

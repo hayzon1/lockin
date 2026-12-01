@@ -25,17 +25,20 @@ public class AnalyticsService {
     private final HabitRepository habitRepository;
     private final HabitCompletionRepository completionRepository;
     private final DailyTrackingService dailyTrackingService;
+    private final HabitProgressService habitProgressService;
 
     public AnalyticsService(
             TrackingPeriodRepository periodRepository,
             HabitRepository habitRepository,
             HabitCompletionRepository completionRepository,
-            DailyTrackingService dailyTrackingService
+            DailyTrackingService dailyTrackingService,
+            HabitProgressService habitProgressService
     ) {
         this.periodRepository = periodRepository;
         this.habitRepository = habitRepository;
         this.completionRepository = completionRepository;
         this.dailyTrackingService = dailyTrackingService;
+        this.habitProgressService = habitProgressService;
     }
 
     @Transactional(readOnly = true)
@@ -66,8 +69,9 @@ public class AnalyticsService {
                         completionRepository.findByHabitIdInAndCompletionDate(eligibleIds, date).size();
 
                 int eligibleCount = eligible.size();
+                double credit = habitProgressService.dayCredit(eligible, date);
                 Double percentage = eligibleCount == 0 ? null :
-                        Math.round(((double) completedCount / eligibleCount) * 1000.0) / 10.0;
+                        Math.round((credit / eligibleCount) * 1000.0) / 10.0;
 
                 trajectory.add(new GrowthPointDto(date, dayOfWeek, eligibleCount, completedCount, percentage, false, true));
             }
@@ -86,6 +90,7 @@ public class AnalyticsService {
 
         int totalPossible = 0;
         int totalActual = 0;
+        double totalCredit = 0.0;
         double sumPercentages = 0.0;
         int daysWithHabitsCount = 0;
 
@@ -109,9 +114,11 @@ public class AnalyticsService {
             int completedCount = eligibleIds.isEmpty() ? 0 :
                     completionRepository.findByHabitIdInAndCompletionDate(eligibleIds, date).size();
             totalActual += completedCount;
+            double dayCredit = habitProgressService.dayCredit(eligible, date);
+            totalCredit += dayCredit;
 
             if (eligibleCount > 0) {
-                double pct = ((double) completedCount / eligibleCount) * 100.0;
+                double pct = (dayCredit / eligibleCount) * 100.0;
                 sumPercentages += pct;
                 daysWithHabitsCount++;
 
@@ -120,8 +127,8 @@ public class AnalyticsService {
                     bestDay = date;
                 }
 
-                // Streak counts days where 100% of eligible habits were completed
-                if (completedCount == eligibleCount) {
+                // Streak counts days where every eligible habit is done, or started if it needs several ticks
+                if (habitProgressService.streakCount(eligible, date) == eligibleCount) {
                     tempStreak++;
                     if (tempStreak > longestStreak) {
                         longestStreak = tempStreak;
@@ -138,7 +145,7 @@ public class AnalyticsService {
         currentStreak = calculateCurrentStreak(habits, period, today);
 
         Double overallPercentage = totalPossible == 0 ? null :
-                Math.round(((double) totalActual / totalPossible) * 1000.0) / 10.0;
+                Math.round((totalCredit / totalPossible) * 1000.0) / 10.0;
 
         Double avgDaily = daysWithHabitsCount == 0 ? null :
                 Math.round((sumPercentages / daysWithHabitsCount) * 10.0) / 10.0;
@@ -218,11 +225,15 @@ public class AnalyticsService {
             Double percentage = eligibleDays == 0 ? null :
                     Math.round(((double) totalCompletions / eligibleDays) * 1000.0) / 10.0;
 
-            // Calculate habit streaks
+            // Calculate habit streaks (any tick on a multi-tick habit keeps it alive)
+            Set<LocalDate> aliveDates = new HashSet<>(completionDates);
+            for (LocalDate t : habitProgressService.tickedDates(habit)) {
+                if (!t.isBefore(period.getStartDate()) && !t.isAfter(period.getEndDate())) aliveDates.add(t);
+            }
             int longestStreak = 0;
             int tempStreak = 0;
             for (LocalDate d = period.getStartDate(); !d.isAfter(lastElapsed); d = d.plusDays(1)) {
-                if (completionDates.contains(d)) {
+                if (aliveDates.contains(d)) {
                     tempStreak++;
                     if (tempStreak > longestStreak) {
                         longestStreak = tempStreak;
@@ -234,10 +245,10 @@ public class AnalyticsService {
 
             int currentStreak = 0;
             LocalDate check = today.isAfter(period.getEndDate()) ? period.getEndDate() : today;
-            if (!completionDates.contains(check)) {
+            if (!aliveDates.contains(check)) {
                 check = check.minusDays(1);
             }
-            while (!check.isBefore(period.getStartDate()) && completionDates.contains(check)) {
+            while (!check.isBefore(period.getStartDate()) && aliveDates.contains(check)) {
                 currentStreak++;
                 check = check.minusDays(1);
             }
@@ -347,8 +358,7 @@ public class AnalyticsService {
         }
 
         Set<UUID> ids = eligible.stream().map(HabitEntity::getId).collect(Collectors.toSet());
-        int completed = completionRepository.findByHabitIdInAndCompletionDate(ids, date).size();
-        return completed == eligible.size();
+        return habitProgressService.streakCount(eligible, date) == eligible.size();
     }
 
     private TrackingPeriodEntity getPeriodAndVerify(UserPrincipal principal, UUID periodId) {

@@ -120,7 +120,7 @@ public class LearningPlanService {
             draft = builtInPlan(title, details, level, minutes, style, days);
         }
 
-        List<LessonDraft> lessons = checkLinks(fillDays(draft.lessons(), days, minutes), title);
+        List<LessonDraft> lessons = markRepeats(checkLinks(fillDays(draft.lessons(), days, minutes), title));
         PlanDraft finalDraft = new PlanDraft(draft.provider(), draft.summary(), lessons);
 
         return tx.execute(status -> {
@@ -263,6 +263,8 @@ public class LearningPlanService {
                   For any other subject choose the best equivalent.
                 - Only use URLs you actually saw in search results. Never invent a URL. If you are not sure of the exact page, use the section page of that site.
                 - The plan must progress: basics first, then build up. Include a practice or small project day every few days, and a final project or review near the end.
+                - Teach in the order a beginner needs: introductions before details, and each idea after the ideas it depends on.
+                - Use a different page for every day. Do not repeat a URL. A big course page may be used again only on the very last day.
                 - Write in plain, simple English. Do not use em dashes.
                 """.formatted(
                 title,
@@ -408,6 +410,14 @@ public class LearningPlanService {
                 out.add(l);
                 continue;
             }
+            String section = sectionPage(url);
+            if (section != null && linkWorks(section)) {
+                out.add(new LessonDraft(l.day(), l.title(),
+                        l.description() + " Use the topic list on this page to find today's lesson.",
+                        l.resourceTitle() != null && !l.resourceTitle().isBlank() ? l.resourceTitle() : l.title(),
+                        section, l.resourceType(), l.minutes()));
+                continue;
+            }
             String query = (l.resourceTitle() != null && !l.resourceTitle().isBlank() ? l.resourceTitle() : l.title())
                     + " " + goalTitle;
             String encoded = URLEncoder.encode(query, StandardCharsets.UTF_8);
@@ -417,6 +427,42 @@ public class LearningPlanService {
             out.add(new LessonDraft(l.day(), l.title(), l.description(),
                     l.resourceTitle() != null && !l.resourceTitle().isBlank() ? l.resourceTitle() : "Search: " + l.title(),
                     fallback, l.resourceType(), l.minutes()));
+        }
+        return out;
+    }
+
+    /** The parent section of a page, for example https://site.com/css/page.asp becomes https://site.com/css/ . */
+    private String sectionPage(String url) {
+        try {
+            URI uri = URI.create(url);
+            String path = uri.getPath();
+            if (uri.getHost() == null || path == null) return null;
+            int cut = path.lastIndexOf('/');
+            if (cut <= 0) return null;
+            return uri.getScheme() + "://" + uri.getHost() + path.substring(0, cut + 1);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    /** A repeated page is kept, but the lesson says so, so it does not look like a copy-paste mistake. */
+    private List<LessonDraft> markRepeats(List<LessonDraft> lessons) {
+        Map<String, Integer> firstDay = new HashMap<>();
+        List<LessonDraft> out = new ArrayList<>();
+        for (LessonDraft l : lessons) {
+            String url = l.resourceUrl();
+            if (url == null || url.isBlank() || url.contains("/search")) {
+                out.add(l);
+                continue;
+            }
+            Integer first = firstDay.putIfAbsent(url, l.day());
+            if (first == null) {
+                out.add(l);
+            } else {
+                out.add(new LessonDraft(l.day(), l.title(),
+                        l.description() + " This is the same page as day " + first + ". Carry on from where you stopped.",
+                        l.resourceTitle(), url, l.resourceType(), l.minutes()));
+            }
         }
         return out;
     }

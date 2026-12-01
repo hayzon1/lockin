@@ -35,9 +35,10 @@ public class TrackingController {
     public ResponseEntity<ApiResponse<DailyChecklistResponse>> checkHabit(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID habitId,
-            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Integer slot
     ) {
-        DailyChecklistResponse response = trackingService.checkHabit(principal, habitId, date);
+        DailyChecklistResponse response = trackingService.checkHabit(principal, habitId, date, slot);
         return ResponseEntity.ok(ApiResponse.success(response, "Habit marked as completed"));
     }
 
@@ -45,9 +46,10 @@ public class TrackingController {
     public ResponseEntity<ApiResponse<DailyChecklistResponse>> uncheckHabit(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable UUID habitId,
-            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Integer slot
     ) {
-        DailyChecklistResponse response = trackingService.uncheckHabit(principal, habitId, date);
+        DailyChecklistResponse response = trackingService.uncheckHabit(principal, habitId, date, slot);
         return ResponseEntity.ok(ApiResponse.success(response, "Habit uncompleted"));
     }
 }

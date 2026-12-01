@@ -1,3 +1,4 @@
+import ReminderSettings from '../components/settings/ReminderSettings';
 import { useState, useEffect, FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -434,6 +435,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+
+      <ReminderSettings />
 
       {/* Danger Zone */}
       <div className="p-6 rounded-2xl border border-rose-200 dark:border-rose-900/30 bg-rose-50/70 dark:bg-rose-950/10">

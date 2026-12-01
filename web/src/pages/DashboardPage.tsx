@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
+import type { DailyChecklist } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import TodaysLessons from '../components/learning/TodaysLessons';
+import StoryNudge from '../components/story/StoryNudge';
 import confetti from 'canvas-confetti';
 import {
   CheckCircle2,
@@ -40,6 +42,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const [twoMinMode, setTwoMinMode] = useState(false);
   const [newHabitName, setNewHabitName] = useState('');
   const [isAddingHabit, setIsAddingHabit] = useState(false);
+  const [newHabitTimes, setNewHabitTimes] = useState(1);
 
   // Active Period
   const { data: activePeriod, isLoading: periodLoading } = useQuery({
@@ -94,17 +97,68 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const todayTodos = allTodos.filter((t) => t.dueDate === todayIso);
   const tomorrowTodosCount = allTodos.filter((t) => t.dueDate === tomorrowIso && !t.completed).length;
 
-  // Check habit mutation with optimistic update
-  const checkMutation = useMutation({
-    mutationFn: ({ habitId, date }: { habitId: string; date: string }) =>
-      api.checkHabit(habitId, date),
-    onSuccess: (updatedChecklist) => {
-      queryClient.setQueryData(['dailyChecklist'], updatedChecklist);
+  // Instant tick: update the list right away, then sync with the server.
+  // Late responses never overwrite newer clicks (we only refetch when nothing is in flight).
+  type ToggleVars = { habitId: string; date: string; slot?: number };
+
+  const applyOptimistic = async (habitId: string, slot: number | undefined, tick: boolean) => {
+    await queryClient.cancelQueries({ queryKey: ['dailyChecklist'] });
+    const previous = queryClient.getQueryData<DailyChecklist>(['dailyChecklist']);
+    if (previous) {
+      const habits = previous.habits.map((h) => {
+        if (h.habitId !== habitId) return h;
+        if (h.targetCount > 1) {
+          let slots = [...h.doneSlots];
+          if (tick) {
+            const next = slot ?? Array.from({ length: h.targetCount }, (_, i) => i).find((i) => !slots.includes(i));
+            if (next !== undefined && !slots.includes(next)) slots.push(next);
+          } else {
+            const gone = slot ?? slots[slots.length - 1];
+            slots = slots.filter((x) => x !== gone);
+          }
+          slots.sort((a, b) => a - b);
+          return { ...h, doneSlots: slots, completed: slots.length >= h.targetCount };
+        }
+        return { ...h, completed: tick };
+      });
+      const completedCount = habits.filter((h) => h.completed).length;
+      // Partial progress counts toward the percentage, like the server does.
+      const credit = habits.reduce(
+        (sum, h) => sum + (h.completed ? 1 : h.targetCount > 1 ? Math.min(h.doneSlots.length, h.targetCount) / h.targetCount : 0),
+        0
+      );
+      queryClient.setQueryData<DailyChecklist>(['dailyChecklist'], {
+        ...previous,
+        habits,
+        completedCount,
+        completionPercentage:
+          previous.eligibleCount > 0
+            ? Math.round((credit / previous.eligibleCount) * 1000) / 10
+            : previous.completionPercentage,
+      });
+    }
+    return { previous };
+  };
+
+  const syncAfterToggle = () => {
+    const inFlight = queryClient.isMutating({ mutationKey: ['toggleHabit'] });
+    if (inFlight <= 1) {
+      queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
       queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
       queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
       queryClient.invalidateQueries({ queryKey: ['goals'] });
+    }
+  };
 
-      // Trigger celebratory confetti if 100% completed
+  const checkMutation = useMutation({
+    mutationKey: ['toggleHabit'],
+    mutationFn: ({ habitId, date, slot }: ToggleVars) => api.checkHabit(habitId, date, slot),
+    onMutate: ({ habitId, slot }) => applyOptimistic(habitId, slot, true),
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(['dailyChecklist'], ctx.previous);
+    },
+    onSuccess: (updatedChecklist) => {
+      // Celebrate only when the server confirms a full day
       if (
         updatedChecklist.completionPercentage === 100 &&
         updatedChecklist.eligibleCount > 0
@@ -117,26 +171,26 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
         });
       }
     },
+    onSettled: syncAfterToggle,
   });
 
-  // Uncheck habit mutation
   const uncheckMutation = useMutation({
-    mutationFn: ({ habitId, date }: { habitId: string; date: string }) =>
-      api.uncheckHabit(habitId, date),
-    onSuccess: (updatedChecklist) => {
-      queryClient.setQueryData(['dailyChecklist'], updatedChecklist);
-      queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
-      queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
-      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    mutationKey: ['toggleHabit'],
+    mutationFn: ({ habitId, date, slot }: ToggleVars) => api.uncheckHabit(habitId, date, slot),
+    onMutate: ({ habitId, slot }) => applyOptimistic(habitId, slot, false),
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(['dailyChecklist'], ctx.previous);
     },
+    onSettled: syncAfterToggle,
   });
 
   // Add habit mutation
   const addHabitMutation = useMutation({
-    mutationFn: (name: string) =>
-      api.createHabit(activePeriod!.id, { name }),
+    mutationFn: (v: { name: string; targetCount?: number; checkpoints?: string[] }) =>
+      api.createHabit(activePeriod!.id, v),
     onSuccess: () => {
       setNewHabitName('');
+      setNewHabitTimes(1);
       setIsAddingHabit(false);
       queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
       queryClient.invalidateQueries({ queryKey: ['activePeriod'] });
@@ -152,11 +206,32 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     }
   };
 
+  const handleToggleSlot = (habitId: string, slot: number, isTicked: boolean) => {
+    if (!checklist?.date) return;
+    if (isTicked) {
+      uncheckMutation.mutate({ habitId, date: checklist.date, slot });
+    } else {
+      checkMutation.mutate({ habitId, date: checklist.date, slot });
+    }
+  };
+
   const handleCreateHabitSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (newHabitName.trim() && activePeriod) {
-      addHabitMutation.mutate(newHabitName.trim());
+      addHabitMutation.mutate({
+        name: newHabitName.trim(),
+        targetCount: newHabitTimes > 1 ? newHabitTimes : undefined,
+      });
     }
+  };
+
+  const addPrayerPreset = () => {
+    if (!activePeriod) return;
+    addHabitMutation.mutate({
+      name: 'Salah',
+      targetCount: 5,
+      checkpoints: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
+    });
   };
 
   if (periodLoading) {
@@ -248,6 +323,10 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
       </div>
 
       <TodaysLessons />
+      <StoryNudge
+        date={todayIso}
+        doneCount={(checklist?.completedCount ?? 0) + todayTodos.filter((t) => t.completed).length}
+      />
 
       {/* Main Grid: Checklist & Quick Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -258,9 +337,11 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
               <div>
                 <h3 className="text-base font-bold text-zinc-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span>Today's Checklist</span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 font-normal">
-                    ({checklist?.dayOfWeek}, {checklist?.date})
-                  </span>
+                  {checklist?.date && (
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400 font-normal">
+                      ({checklist.dayOfWeek}, {checklist.date})
+                    </span>
+                  )}
                 </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Check off daily habits to maintain consistency.
@@ -309,7 +390,53 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
               </div>
             ) : (
               <div className="space-y-2.5">
-                {checklist?.habits.map((item) => (
+                {checklist?.habits.map((item) =>
+                  item.targetCount > 1 ? (
+                    <div
+                      key={item.habitId}
+                      className={`w-full p-3.5 rounded-xl border transition-all ${
+                        item.completed
+                          ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-500/30'
+                          : 'bg-zinc-50 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-800/80'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-sm font-medium ${
+                            item.completed ? 'text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'
+                          }`}
+                        >
+                          {item.name}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                          {item.completed
+                            ? 'Done'
+                            : `${item.doneSlots.length}/${item.targetCount}`}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {Array.from({ length: item.targetCount }, (_, i) => {
+                          const ticked = item.doneSlots.includes(i);
+                          const label = item.checkpoints?.[i] || `#${i + 1}`;
+                          return (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => handleToggleSlot(item.habitId, i, ticked)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
+                                ticked
+                                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:border-emerald-500/40'
+                              }`}
+                            >
+                              {ticked ? '✓ ' : ''}
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
                   <button
                     key={item.habitId}
                     type="button"
@@ -384,7 +511,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </span>
                     )}
                   </button>
-                ))}
+                  )
+                )}
               </div>
             )}
 
@@ -401,7 +529,18 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                     onChange={(e) => setNewHabitName(e.target.value)}
                     className="flex-1 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex gap-2 shrink-0 items-center">
+                    <label className="flex items-center gap-1 text-[11px] text-zinc-500">
+                      <input
+                        type="number"
+                        min={1}
+                        max={12}
+                        value={newHabitTimes}
+                        onChange={(e) => setNewHabitTimes(Math.min(12, Math.max(1, Number(e.target.value) || 1)))}
+                        className="w-12 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-lg px-2 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                      <span>x/day</span>
+                    </label>
                     <button
                       type="submit"
                       disabled={addHabitMutation.isPending}
@@ -428,6 +567,16 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <span>Add New Daily Habit</span>
                 </button>
               )}
+              {!isAddingHabit && !checklist?.habits.some((h) => h.targetCount === 5 && h.name === 'Salah') && (
+                <button
+                  type="button"
+                  onClick={addPrayerPreset}
+                  disabled={addHabitMutation.isPending}
+                  className="mt-1 text-xs text-zinc-500 hover:text-emerald-500 cursor-pointer py-1"
+                >
+                  + Five daily prayers (Salah, 5x)
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -447,10 +596,12 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                 </div>
                 <div className="text-2xl font-bold text-zinc-900 dark:text-white">
                   {overview?.currentStreak ?? 0}
-                  <span className="text-xs text-zinc-500 ml-1 font-normal">days</span>
+                  <span className="text-xs text-zinc-500 ml-1 font-normal">
+                    {overview?.currentStreak === 1 ? 'day' : 'days'}
+                  </span>
                 </div>
                 <p className="text-[10px] text-zinc-500 mt-0.5">
-                  Longest: {overview?.longestStreak ?? 0} days
+                  Longest: {overview?.longestStreak ?? 0} {overview?.longestStreak === 1 ? 'day' : 'days'}
                 </p>
               </div>
 
@@ -460,8 +611,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <span>Overall</span>
                 </div>
                 <div className="text-2xl font-bold text-zinc-900 dark:text-white">
-                  {overview?.overallCompletionPercentage !== null
-                    ? `${overview?.overallCompletionPercentage}%`
+                  {overview?.overallCompletionPercentage != null
+                    ? `${overview.overallCompletionPercentage}%`
                     : '—'}
                 </div>
                 <p className="text-[10px] text-zinc-500 mt-0.5">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as api from '../services/api';
+import DayStory from '../components/story/DayStory';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CheckCircle2, Circle } from 'lucide-react';
 
 export default function CalendarPage() {
@@ -193,14 +194,20 @@ export default function CalendarPage() {
                         {h.name}
                       </span>
                     </div>
-                    {h.completed && (
+                    {h.completed ? (
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-500 font-semibold uppercase">Done</span>
-                    )}
+                    ) : h.targetCount > 1 ? (
+                      <span className="text-[10px] text-zinc-500 font-semibold">
+                        {h.doneSlots.length}/{h.targetCount}
+                      </span>
+                    ) : null}
                   </div>
                 ))}
               </div>
             </div>
           )}
+
+          {selectedDate && <DayStory key={selectedDate} date={selectedDate} />}
         </div>
       </div>
     </div>

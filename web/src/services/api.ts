@@ -6,6 +6,7 @@ import {
   CalendarMonth,
   CoachStatus,
   DailyChecklist,
+  DailyStory,
   GrowthPoint,
   Habit,
   HabitAnalytics,
@@ -129,6 +130,8 @@ export async function createHabit(periodId: string, req: {
   description?: string;
   category?: string;
   effectiveStartDate?: string;
+  targetCount?: number;
+  checkpoints?: string[];
 }): Promise<Habit> {
   const { data } = await api.post<ApiResponse<Habit>>(`/periods/${periodId}/habits`, req);
   return data.data;
@@ -161,13 +164,17 @@ export async function getDailyChecklist(date?: string): Promise<DailyChecklist> 
   return data.data;
 }
 
-export async function checkHabit(habitId: string, date: string): Promise<DailyChecklist> {
-  const { data } = await api.put<ApiResponse<DailyChecklist>>(`/tracking/${habitId}/${date}`);
+export async function checkHabit(habitId: string, date: string, slot?: number): Promise<DailyChecklist> {
+  const { data } = await api.put<ApiResponse<DailyChecklist>>(`/tracking/${habitId}/${date}`, undefined, {
+    params: slot !== undefined ? { slot } : undefined,
+  });
   return data.data;
 }
 
-export async function uncheckHabit(habitId: string, date: string): Promise<DailyChecklist> {
-  const { data } = await api.delete<ApiResponse<DailyChecklist>>(`/tracking/${habitId}/${date}`);
+export async function uncheckHabit(habitId: string, date: string, slot?: number): Promise<DailyChecklist> {
+  const { data } = await api.delete<ApiResponse<DailyChecklist>>(`/tracking/${habitId}/${date}`, {
+    params: slot !== undefined ? { slot } : undefined,
+  });
   return data.data;
 }
 
@@ -406,4 +413,81 @@ export async function deleteLearningPlan(goalId: string): Promise<void> {
 export async function getTodayLessons(): Promise<TodayLesson[]> {
   const { data } = await api.get<ApiResponse<TodayLesson[]>>('/learning/today');
   return data.data ?? [];
+}
+
+// Daily stories
+export async function getDailyStory(date: string): Promise<DailyStory | null> {
+  const { data } = await api.get<ApiResponse<DailyStory | null>>(`/stories/${date}`);
+  return data.data ?? null;
+}
+
+export async function createDailyStory(date: string): Promise<DailyStory> {
+  const { data } = await api.post<ApiResponse<DailyStory>>(`/stories/${date}`, undefined, { timeout: 90000 });
+  return data.data;
+}
+
+// Push notifications and reminders
+export interface PushConfig {
+  enabled: boolean;
+  publicKey: string;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  time: string;
+  timeZone: string;
+  hasDevice: boolean;
+  habitEnabled: boolean;
+  storyEnabled: boolean;
+  storyTime: string;
+  lessonEnabled: boolean;
+  lessonTime: string;
+  prayerEnabled: boolean;
+  prayerCity: string | null;
+  prayerCountry: string | null;
+  taskEnabled: boolean;
+  taskDigestTime: string;
+}
+
+export interface ReminderSaveBody {
+  enabled: boolean;
+  time: string;
+  timeZone: string;
+  habitEnabled?: boolean;
+  storyEnabled?: boolean;
+  storyTime?: string;
+  lessonEnabled?: boolean;
+  lessonTime?: string;
+  prayerEnabled?: boolean;
+  prayerCity?: string;
+  prayerCountry?: string;
+  taskEnabled?: boolean;
+  taskDigestTime?: string;
+}
+
+export async function getPushConfig(): Promise<PushConfig> {
+  const { data } = await api.get<ApiResponse<PushConfig>>('/push/config');
+  return data.data;
+}
+
+export async function subscribePush(subscription: PushSubscriptionJSON): Promise<void> {
+  await api.post('/push/subscriptions', subscription);
+}
+
+export async function unsubscribePush(endpoint: string): Promise<void> {
+  await api.delete('/push/subscriptions', { data: { endpoint } });
+}
+
+export async function getReminder(): Promise<ReminderSettings> {
+  const { data } = await api.get<ApiResponse<ReminderSettings>>('/push/reminder');
+  return data.data;
+}
+
+export async function saveReminder(body: ReminderSaveBody): Promise<ReminderSettings> {
+  const { data } = await api.put<ApiResponse<ReminderSettings>>('/push/reminder', body);
+  return data.data;
+}
+
+export async function sendTestPush(): Promise<void> {
+  await api.post('/push/test');
 }
