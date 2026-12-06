@@ -5,6 +5,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -13,12 +18,21 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final String baseUrl;
+    private final String resendApiKey;
+    private final String fromAddress;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     // Cache for testing & development verification
     private final ConcurrentHashMap<String, String> latestVerificationTokens = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, String> latestResetTokens = new ConcurrentHashMap<>();
 
-    public EmailService(@Value("${app.frontend.url:http://localhost:5173}") String baseUrl) {
+    public EmailService(
+            @Value("${app.frontend.url:http://localhost:5173}") String baseUrl,
+            @Value("${app.email.resend-api-key:}") String resendApiKey,
+            @Value("${app.email.from:LOCKIN <onboarding@resend.dev>}") String fromAddress
+    ) {
         this.baseUrl = baseUrl;
+        this.resendApiKey = resendApiKey;
+        this.fromAddress = fromAddress;
     }
 
     public void sendVerificationEmail(String email, String rawToken) {
@@ -39,6 +53,57 @@ public class EmailService {
         log.info("Reset URL: {}", resetUrl);
         log.info("Reset Token: {}", rawToken);
         log.info("----------------------------------------------------------------");
+    }
+
+    public void sendLoginLinkEmail(String email, String rawToken) {
+        String url = baseUrl + "/?login=" + rawToken;
+        if (resendApiKey == null || resendApiKey.isBlank()) {
+            // Local dev: no email provider configured, print the link instead.
+            log.info("----------------------------------------------------------------");
+            log.info("Sign-in link for {} (no email provider set): {}", email, url);
+            log.info("----------------------------------------------------------------");
+            return;
+        }
+        String html = "<p>Tap the button to sign in to LOCKIN. The link works once and expires in 15 minutes.</p>"
+                + "<p><a href=\"" + url + "\" style=\"display:inline-block;padding:12px 20px;background:#059669;"
+                + "color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600\">Sign in to LOCKIN</a></p>"
+                + "<p style=\"color:#71717a;font-size:12px\">If you did not ask for this, ignore this email.</p>";
+        String body = "{\"from\":" + json(fromAddress)
+                + ",\"to\":[" + json(email) + "]"
+                + ",\"subject\":" + json("Your LOCKIN sign-in link")
+                + ",\"html\":" + json(html) + "}";
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Authorization", "Bearer " + resendApiKey)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() >= 300) {
+                log.warn("Resend rejected the sign-in email ({}): {}", res.statusCode(), res.body());
+            }
+        } catch (Exception e) {
+            log.warn("Could not send the sign-in email: {}", e.toString());
+        }
+    }
+
+    private static String json(String value) {
+        StringBuilder sb = new StringBuilder("\"");
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> {
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
+                }
+            }
+        }
+        return sb.append('"').toString();
     }
 
     public String getLatestVerificationToken(String email) {

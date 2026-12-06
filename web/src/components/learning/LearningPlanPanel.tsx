@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, ChevronUp, ExternalLink, GraduationCap, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import * as api from '../../services/api';
@@ -18,6 +18,35 @@ const STYLES = [
 ];
 const MINUTES = [15, 30, 45, 60, 90, 120];
 const LENGTHS = [7, 14, 21, 30, 60, 90];
+
+const PROGRESS_STEPS = [
+  'Looking up the best resources for you...',
+  'Picking lessons that fit your level...',
+  'Checking every link is real and still works...',
+  'Lining up your day by day plan...',
+  'Almost done. Putting it all together...',
+];
+
+function PlanProgress() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setStep((n) => Math.min(n + 1, PROGRESS_STEPS.length - 1)), 8000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div role="status" aria-live="polite" className="space-y-2">
+      <div className="h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+        <div
+          className="h-full bg-emerald-500 transition-all duration-1000"
+          style={{ width: `${Math.round(((step + 1) / PROGRESS_STEPS.length) * 90)}%` }}
+        />
+      </div>
+      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        {PROGRESS_STEPS[step]} This takes about 40 seconds, please keep this page open.
+      </p>
+    </div>
+  );
+}
 
 const chip = (active: boolean) =>
   `px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
@@ -237,11 +266,7 @@ export default function LearningPlanPanel({
             </button>
           )}
         </div>
-        {createMutation.isPending && (
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Searching the web and checking every link. This can take up to a minute.
-          </p>
-        )}
+        {createMutation.isPending && <PlanProgress />}
       </div>
     );
   }

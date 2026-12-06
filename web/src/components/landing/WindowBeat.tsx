@@ -118,5 +118,5 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function WindowBeat() {
-  return <ScrollStage heightVh={520}>{(p) => <WindowContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={520} teaser="The short game">{(p) => <WindowContent p={p} />}</ScrollStage>;
 }

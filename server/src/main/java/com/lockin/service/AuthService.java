@@ -2,11 +2,13 @@ package com.lockin.service;
 
 import com.lockin.dto.*;
 import com.lockin.entity.EmailVerificationTokenEntity;
+import com.lockin.entity.LoginLinkTokenEntity;
 import com.lockin.entity.PasswordResetTokenEntity;
 import com.lockin.entity.UserEntity;
 import com.lockin.entity.UserPreferencesEntity;
 import com.lockin.exception.AppException;
 import com.lockin.repository.EmailVerificationTokenRepository;
+import com.lockin.repository.LoginLinkTokenRepository;
 import com.lockin.repository.PasswordResetTokenRepository;
 import com.lockin.repository.UserPreferencesRepository;
 import com.lockin.repository.UserRepository;
@@ -37,6 +39,7 @@ public class AuthService {
     private final UserPreferencesRepository preferencesRepository;
     private final EmailVerificationTokenRepository verificationTokenRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
+    private final LoginLinkTokenRepository loginLinkRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final CookieService cookieService;
@@ -50,6 +53,7 @@ public class AuthService {
             UserPreferencesRepository preferencesRepository,
             EmailVerificationTokenRepository verificationTokenRepository,
             PasswordResetTokenRepository resetTokenRepository,
+            LoginLinkTokenRepository loginLinkRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             CookieService cookieService,
@@ -62,6 +66,7 @@ public class AuthService {
         this.preferencesRepository = preferencesRepository;
         this.verificationTokenRepository = verificationTokenRepository;
         this.resetTokenRepository = resetTokenRepository;
+        this.loginLinkRepository = loginLinkRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.cookieService = cookieService;
@@ -201,6 +206,47 @@ public class AuthService {
 
         if (adminEmails.contains(normalizedEmail) && !"ADMIN".equalsIgnoreCase(user.getRole())) {
             user.setRole("ADMIN");
+            userRepository.save(user);
+        }
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.isEmailVerified());
+        ResponseCookie sessionCookie = cookieService.createSessionCookie(token, sessionMaxAgeSeconds);
+        response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie.toString());
+
+        UserPreferencesEntity preferences = preferencesRepository.findByUserId(user.getId()).orElse(null);
+        return toUserDto(user, preferences);
+    }
+
+    @Transactional
+    public void requestLoginLink(LoginLinkRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
+            loginLinkRepository.deleteByUserId(user.getId());
+
+            String rawToken = UUID.randomUUID().toString() + UUID.randomUUID().toString().replace("-", "");
+            Instant expiresAt = Instant.now().plus(15, ChronoUnit.MINUTES);
+            loginLinkRepository.save(new LoginLinkTokenEntity(user, hashToken(rawToken), expiresAt));
+
+            emailService.sendLoginLinkEmail(user.getEmail(), rawToken);
+        });
+    }
+
+    @Transactional
+    public UserDto loginWithLink(LoginLinkConsumeRequest request, HttpServletResponse response) {
+        LoginLinkTokenEntity tokenEntity = loginLinkRepository.findByTokenHash(hashToken(request.getToken().trim()))
+                .orElseThrow(() -> new AppException("This sign-in link is not valid. Ask for a new one.", HttpStatus.BAD_REQUEST));
+
+        if (tokenEntity.isUsed() || tokenEntity.isExpired()) {
+            throw new AppException("This sign-in link has expired or was already used. Ask for a new one.", HttpStatus.BAD_REQUEST);
+        }
+
+        tokenEntity.setUsedAt(Instant.now());
+        loginLinkRepository.save(tokenEntity);
+
+        UserEntity user = tokenEntity.getUser();
+        // Opening a link sent to this inbox proves the email is theirs.
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
             userRepository.save(user);
         }
 

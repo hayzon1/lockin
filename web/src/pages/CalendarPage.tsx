@@ -8,7 +8,9 @@ export default function CalendarPage() {
   const today = new Date();
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth() + 1);
-  const [selectedDate, setSelectedDate] = useState<string | null>(today.toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState<string | null>(
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  );
 
   const { data: activePeriod } = useQuery({
     queryKey: ['activePeriod'],
@@ -117,6 +119,11 @@ export default function CalendarPage() {
             <div className="py-16 text-center text-xs text-zinc-500">Loading calendar...</div>
           ) : (
             <div className="grid grid-cols-7 gap-1 sm:gap-2">
+              {/* Empty cells so the 1st lands under the right weekday (the week starts on Sunday). */}
+              {calendarData &&
+                Array.from({ length: new Date(calendarData.year, calendarData.month - 1, 1).getDay() }, (_, i) => (
+                  <div key={`pad-${i}`} aria-hidden />
+                ))}
               {calendarData?.days.map((day) => {
                 const isSelected = selectedDate === day.date;
                 return (

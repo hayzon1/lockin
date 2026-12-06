@@ -12,11 +12,12 @@ interface AuthPageProps {
 }
 
 export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProps) {
-  const { login, register } = useAuth();
+  const { login, register, loginWithLink } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
   const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isVerifyToken, setIsVerifyToken] = useState(false);
+  const [isLinkMode, setIsLinkMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -31,6 +32,17 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
   // Check URL query parameters for ?token=... on page load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const linkToken = params.get('login');
+    if (linkToken) {
+      setLoading(true);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      loginWithLink(linkToken)
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : 'This sign-in link is not valid. Ask for a new one.');
+        })
+        .finally(() => setLoading(false));
+      return;
+    }
     const token = params.get('token');
     if (token) {
       setLoading(true);
@@ -65,6 +77,9 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         setSuccessMessage('Email verified successfully! You can now sign in with your credentials.');
         setIsVerifyToken(false);
         setTokenInput('');
+      } else if (isLinkMode) {
+        await api.requestLoginLink(email);
+        setSuccessMessage('If an account exists with this email, a sign-in link is on its way. It works once and lasts 15 minutes. Open it on this device.');
       } else if (isForgotPassword) {
         await api.forgotPassword(email);
         setSuccessMessage('If an account exists with this email, a reset link has been dispatched.');
@@ -138,7 +153,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         <button
           type="button"
           onClick={onBack}
-          className="absolute top-4 left-4 flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+          className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -148,7 +163,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         type="button"
         onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
         title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        className="absolute top-4 right-4 p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white shadow-sm transition-colors cursor-pointer"
+        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white shadow-sm transition-colors cursor-pointer"
       >
         {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
       </button>
@@ -193,7 +208,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
               <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
               <div className="space-y-1">
                 <p>{successMessage}</p>
-                {!isVerifyToken && (
+                {!isVerifyToken && !isLinkMode && (
                   <button
                     type="button"
                     onClick={() => { setIsVerifyToken(true); }}
@@ -246,7 +261,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
                   </div>
                 </div>
 
-                {!isForgotPassword && (
+                {!isForgotPassword && !isLinkMode && (
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
                       Password
@@ -348,6 +363,8 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
                   ? 'Processing...'
                   : isVerifyToken
                   ? 'Verify Email Account'
+                  : isLinkMode
+                  ? 'Email me a sign-in link'
                   : isForgotPassword
                   ? 'Send Reset Link'
                   : isRegister
@@ -366,6 +383,14 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
                 className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               >
                 Back to Sign In
+              </button>
+            ) : isLinkMode ? (
+              <button
+                type="button"
+                onClick={() => { setIsLinkMode(false); setError(null); setSuccessMessage(null); }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              >
+                Use my password instead
               </button>
             ) : isForgotPassword ? (
               <button
@@ -398,6 +423,13 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
                     Create Account
                   </button>
                 </p>
+                <button
+                  type="button"
+                  onClick={() => { setIsLinkMode(true); setError(null); setSuccessMessage(null); }}
+                  className="font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+                >
+                  Email me a sign-in link
+                </button>
                 <div className="flex items-center justify-center gap-3 pt-1">
                   <button
                     type="button"

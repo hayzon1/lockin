@@ -51,6 +51,21 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(user, "Login successful"));
     }
 
+    @PostMapping("/login-link")
+    public ResponseEntity<ApiResponse<Void>> requestLoginLink(@Valid @RequestBody LoginLinkRequest request) {
+        authService.requestLoginLink(request);
+        return ResponseEntity.ok(ApiResponse.success(null, "If an account exists, a sign-in link has been sent."));
+    }
+
+    @PostMapping("/login-link/consume")
+    public ResponseEntity<ApiResponse<UserDto>> consumeLoginLink(
+            @Valid @RequestBody LoginLinkConsumeRequest request,
+            HttpServletResponse response
+    ) {
+        UserDto user = authService.loginWithLink(request, response);
+        return ResponseEntity.ok(ApiResponse.success(user, "Login successful"));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
         authService.logout(response);

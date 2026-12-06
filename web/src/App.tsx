@@ -36,7 +36,10 @@ function MainApp() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   // Email verification links (?token=...) go straight to AuthPage, which handles them.
   const [authMode, setAuthMode] = useState<AuthMode | null>(() =>
-    new URLSearchParams(window.location.search).has('token') ? 'login' : null
+    (() => {
+      const q = new URLSearchParams(window.location.search);
+      return q.has('token') || q.has('login') ? 'login' : null;
+    })()
   );
 
   const [showWelcome, setShowWelcome] = useState(false);
