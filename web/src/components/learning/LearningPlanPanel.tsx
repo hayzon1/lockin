@@ -226,7 +226,7 @@ export default function LearningPlanPanel({
             >
               {LENGTHS.map((d) => (
                 <option key={d} value={d}>
-                  {d} days{periodDays === d ? ' (your active period)' : ''}
+                  {d} days{periodDays === d ? ' (your active habit run)' : ''}
                 </option>
               ))}
             </select>

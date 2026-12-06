@@ -95,7 +95,7 @@ class PeriodServiceTest {
 
         AppException ex = assertThrows(AppException.class, () -> periodService.createPeriod(principalA, second));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("already have an active period"));
+        assertTrue(ex.getMessage().contains("already have an active habit run"));
     }
 
     @Test

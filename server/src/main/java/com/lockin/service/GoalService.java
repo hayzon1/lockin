@@ -207,7 +207,7 @@ public class GoalService {
                     periodRepository.saveAndFlush(prev);
                 } else {
                     throw new AppException(
-                            "You already have an active tracking period. Choose 'Add to Active Period' or enable replacing it.",
+                            "You already have an active habit run. Add the habits to your active habit run instead, or finish it first.",
                             HttpStatus.CONFLICT
                     );
                 }
@@ -233,7 +233,7 @@ public class GoalService {
         } else {
             targetPeriod = periodRepository.findByUserIdAndStatus(userId, PeriodStatus.ACTIVE)
                     .orElseThrow(() -> new AppException(
-                            "No active tracking period found. Choose 'Start New Period' instead to begin tracking immediately.",
+                            "No active habit run found. Start a new habit run instead to begin tracking immediately.",
                             HttpStatus.BAD_REQUEST
                     ));
         }

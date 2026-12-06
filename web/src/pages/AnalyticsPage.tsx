@@ -59,9 +59,9 @@ export default function AnalyticsPage() {
         <div className="p-3 bg-zinc-100 dark:bg-zinc-800/80 rounded-2xl w-fit mx-auto mb-4 text-zinc-500 dark:text-zinc-400">
           <BarChart3 className="w-8 h-8" />
         </div>
-        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">No Tracking Periods Yet</h3>
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">No Habit Runs Yet</h3>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          Create and start an active tracking period to unlock growth trajectories, streaks, and performance insights.
+          Create and start a habit run to unlock growth trajectories, streaks, and performance insights.
         </p>
       </div>
     );
@@ -191,7 +191,7 @@ export default function AnalyticsPage() {
             {habitsLoading ? (
               <p className="text-sm text-zinc-500 py-6 text-center">Loading habits...</p>
             ) : habitAnalytics.length === 0 ? (
-              <p className="text-sm text-zinc-500 py-6 text-center">No habits found in this period.</p>
+              <p className="text-sm text-zinc-500 py-6 text-center">No habits found in this habit run.</p>
             ) : (
               <div className="space-y-4">
                 {habitAnalytics.map((habit) => {

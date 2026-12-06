@@ -10,6 +10,7 @@ import RitualBeat from '../components/landing/RitualBeat';
 import StreakBeat from '../components/landing/StreakBeat';
 import ProofBeat from '../components/landing/ProofBeat';
 import StepsBeat from '../components/landing/StepsBeat';
+import TooTuffBadge from '../components/TooTuffBadge';
 
 interface LandingPageProps {
   onLogin: () => void;
@@ -27,7 +28,7 @@ export default function LandingPage({ onLogin, onGetStarted }: LandingPageProps)
       <motion.div
         aria-hidden
         style={{ scaleX: bar }}
-        className="fixed left-0 right-0 top-14 z-20 h-0.5 origin-left bg-emerald-500"
+        className="fixed left-0 right-0 top-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)] z-20 h-0.5 origin-left bg-emerald-500"
       />
       <main>
         <HeroBeat />
@@ -40,6 +41,10 @@ export default function LandingPage({ onLogin, onGetStarted }: LandingPageProps)
         <ProofBeat />
         <StepsBeat onGetStarted={onGetStarted} />
       </main>
+      <footer className="border-t border-zinc-200/60 px-6 py-10 text-center dark:border-zinc-800/60">
+        <TooTuffBadge />
+        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-500">LOCKIN is made to help you build a bulletproof mindset, one day at a time.</p>
+      </footer>
     </div>
   );
 }

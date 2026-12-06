@@ -2,7 +2,7 @@ import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
 import type { ReactNode } from 'react';
 import ReadAlong from './ReadAlong';
-import { LABEL_END, SUB, TITLE, visualStart } from './timeline';
+import { SUB, TITLE, visualStart } from './timeline';
 
 /** How the words of a title arrive as you scroll. */
 export type RevealMode = 'fly' | 'rise' | 'blur' | 'light' | 'pop' | 'wipe' | 'fade';
@@ -187,11 +187,11 @@ export default function Beat({ label, title, sub, p, size = 'lg', reveal = 'fade
       ? 'text-4xl sm:text-6xl lg:text-7xl leading-[1.05]'
       : 'text-3xl sm:text-5xl lg:text-6xl leading-[1.1]';
 
+
   return (
     <div className={size === 'xl' ? 'max-w-3xl' : 'max-w-2xl'}>
-      <Fade p={p} from={0} to={LABEL_END}>
-        <BeatLabel>{label}</BeatLabel>
-      </Fade>
+      {/* The chapter label is always on screen, so it slides in with the page and stops in place. */}
+      <BeatLabel>{label}</BeatLabel>
       <h2 className={`mt-4 text-balance font-light tracking-tight ${titleSize}`}>
         {p ? <ScrubWords p={p} text={title} from={TITLE[0]} to={TITLE[1]} mode={reveal} /> : title}
       </h2>

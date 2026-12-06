@@ -134,5 +134,5 @@ function StepsStatic({ onGetStarted }: { onGetStarted: () => void }) {
 export default function StepsBeat({ onGetStarted }: { onGetStarted: () => void }) {
   const reduce = useReducedMotion();
   if (reduce) return <StepsStatic onGetStarted={onGetStarted} />;
-  return <ScrollStage heightVh={800} teaser="The way in">{(p) => <StepsContent p={p} onGetStarted={onGetStarted} />}</ScrollStage>;
+  return <ScrollStage heightVh={800}>{(p) => <StepsContent p={p} onGetStarted={onGetStarted} />}</ScrollStage>;
 }

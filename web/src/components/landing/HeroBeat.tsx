@@ -3,6 +3,7 @@ import type { MotionValue } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
 import Padlock from './Padlock';
 import ScrollStage from './ScrollStage';
+import TooTuffBadge from '../TooTuffBadge';
 
 function HeroContent({ p }: { p: MotionValue<number> }) {
   const reduce = useReducedMotion();
@@ -19,6 +20,7 @@ function HeroContent({ p }: { p: MotionValue<number> }) {
         A place where you are accountable for your daily actions and track your progress on every step. Think of it as
         keeping a streak with your own growth, a streak that is only yours.
       </p>
+      <TooTuffBadge className="mt-5" />
       <motion.div style={{ opacity: hint }} className="mt-8 flex flex-col items-center gap-2">
         <span className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-300">
           Scroll to lock in

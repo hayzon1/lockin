@@ -304,7 +304,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
           <Target className="w-10 h-10" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white mb-2">
-          No Active Tracking Period
+          No Active Habit Run
         </h2>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-8 leading-relaxed">
           LOCKIN organizes habits into time-boxed tracking periods (e.g. 14, 21, 30, or 90 days).
@@ -314,7 +314,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
           onClick={onNavigateToPeriods}
           className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 font-semibold px-5 py-3 rounded-xl shadow-lg shadow-emerald-500/20 text-sm transition-all cursor-pointer"
         >
-          <span>Create Tracking Period</span>
+          <span>Create Habit Run</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
@@ -438,7 +438,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
         {/* Progress Bar & Counter */}
         <div className="w-full md:w-64 shrink-0 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-3.5">
           <div className="flex justify-between text-xs text-zinc-600 dark:text-zinc-400 mb-1.5 font-medium">
-            <span>Period Elapsed</span>
+            <span>Run Elapsed</span>
             <span>
               {Math.round((activePeriod.daysElapsed / activePeriod.totalDays) * 100)}%
             </span>

@@ -51,7 +51,7 @@ public class CalendarService {
         }
 
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         // Every period of the user, so days of earlier periods stay in the heatmap after a new one starts.
         List<TrackingPeriodEntity> allPeriods = periodRepository.findByUserIdOrderByStartDateDesc(principal.getId());
@@ -130,7 +130,7 @@ public class CalendarService {
     @Transactional(readOnly = true)
     public DailyChecklistResponse getDayDetails(UserPrincipal principal, UUID periodId, LocalDate date) {
         periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         return dailyTrackingService.getDailyChecklist(principal, date);
     }

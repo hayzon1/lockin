@@ -45,10 +45,10 @@ public class HabitService {
     @Transactional
     public HabitDto createHabit(UserPrincipal principal, UUID periodId, CreateHabitRequest request) {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot add habits to a completed tracking period", HttpStatus.BAD_REQUEST);
+            throw new AppException("Cannot add habits to a completed habit run", HttpStatus.BAD_REQUEST);
         }
 
         UserEntity user = userRepository.findById(principal.getId())
@@ -85,7 +85,7 @@ public class HabitService {
             boolean dup = existing.stream().anyMatch(h -> !h.isArchived()
                     && h.getTargetCount() > 1 && h.getName().trim().equalsIgnoreCase(wanted));
             if (dup) {
-                throw new AppException("You already have \"" + wanted + "\" in this period", HttpStatus.CONFLICT);
+                throw new AppException("You already have \"" + wanted + "\" in this habit run", HttpStatus.CONFLICT);
             }
         }
         if (!names.isEmpty() && names.size() != target) {
@@ -101,7 +101,7 @@ public class HabitService {
     @Transactional(readOnly = true)
     public List<HabitDto> getHabitsForPeriod(UserPrincipal principal, UUID periodId) {
         periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         return habitRepository.findByPeriodIdAndUserIdOrderByDisplayOrderAsc(periodId, principal.getId())
                 .stream()
@@ -115,7 +115,7 @@ public class HabitService {
                 .orElseThrow(() -> new AppException("Habit not found", HttpStatus.NOT_FOUND));
 
         if (habit.getPeriod().getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot modify habits of a completed tracking period", HttpStatus.BAD_REQUEST);
+            throw new AppException("Cannot modify habits of a completed habit run", HttpStatus.BAD_REQUEST);
         }
 
         habit.setName(request.getName().trim());
@@ -161,7 +161,7 @@ public class HabitService {
                 .orElseThrow(() -> new AppException("Habit not found", HttpStatus.NOT_FOUND));
 
         if (habit.getPeriod().getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot archive habits in a completed tracking period", HttpStatus.BAD_REQUEST);
+            throw new AppException("Cannot archive habits in a completed habit run", HttpStatus.BAD_REQUEST);
         }
 
         habit.setArchivedAt(Instant.now());
@@ -172,7 +172,7 @@ public class HabitService {
     @Transactional
     public List<HabitDto> reorderHabits(UserPrincipal principal, UUID periodId, ReorderHabitsRequest request) {
         periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         List<HabitEntity> habits = habitRepository.findByPeriodIdAndUserIdOrderByDisplayOrderAsc(periodId, principal.getId());
         Map<UUID, HabitEntity> habitMap = habits.stream()

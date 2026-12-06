@@ -100,5 +100,5 @@ function StreakContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function StreakBeat() {
-  return <ScrollStage heightVh={400} teaser="The streak">{(p) => <StreakContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={400}>{(p) => <StreakContent p={p} />}</ScrollStage>;
 }

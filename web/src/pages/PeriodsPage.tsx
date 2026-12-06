@@ -42,7 +42,7 @@ export default function PeriodsPage() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError('Failed to create tracking period');
+        setError('Failed to create habit run');
       }
     },
   });
@@ -125,7 +125,7 @@ export default function PeriodsPage() {
   });
 
   const handleDelete = (id: string, name: string) => {
-    if (window.confirm(`Delete "${name}"? This permanently removes the period with all its habits and ticks. It cannot be undone.`)) {
+    if (window.confirm(`Delete "${name}"? This permanently removes the habit run with all its habits and ticks. It cannot be undone.`)) {
       deleteMutation.mutate(id);
     }
   };
@@ -189,9 +189,9 @@ export default function PeriodsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Tracking Periods</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Daily Habit</h2>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Manage your active and completed focus blocks.
+            Create and manage the habits you do every day.
           </p>
         </div>
 
@@ -200,17 +200,17 @@ export default function PeriodsPage() {
           className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-500/20 text-xs transition-all cursor-pointer shrink-0 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>New Tracking Period</span>
+          <span>New Habit Run</span>
         </button>
       </div>
 
       {/* Period Cards Grid */}
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-zinc-500">Loading periods...</div>
+        <div className="py-12 text-center text-sm text-zinc-500">Loading habit runs...</div>
       ) : periods?.length === 0 ? (
         <div className="bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center max-w-md mx-auto shadow-sm dark:shadow-none">
           <Target className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-          <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-1">No Tracking Periods Yet</h3>
+          <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-1">No Habit Runs Yet</h3>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-6">
             Create your first period to start establishing measurable daily consistency.
           </p>
@@ -263,7 +263,7 @@ export default function PeriodsPage() {
                       onClick={() => handleDelete(period.id, period.name)}
                       disabled={deleteMutation.isPending}
                       className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-rose-500 flex items-center gap-1 cursor-pointer"
-                      title="Delete this period"
+                      title="Delete this habit run"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -276,7 +276,7 @@ export default function PeriodsPage() {
                       title="Mark as completed"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Complete Period</span>
+                      <span>Complete Habit Run</span>
                     </button>
                   )}
                   </div>
@@ -317,7 +317,7 @@ export default function PeriodsPage() {
             }}
             className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <h3 className="text-base font-bold text-zinc-900 dark:text-white">Edit period</h3>
+            <h3 className="text-base font-bold text-zinc-900 dark:text-white">Edit habit run</h3>
             {editError && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">
                 {editError}
@@ -347,7 +347,7 @@ export default function PeriodsPage() {
                 Daily habits
               </label>
               {editing.locked ? (
-                <p className="text-xs text-zinc-500">This period is finished, so its habits can't be changed.</p>
+                <p className="text-xs text-zinc-500">This habit run is finished, so its habits can't be changed.</p>
               ) : (
                 <div className="space-y-2">
                   {editing.habits.map((h, i) => (
@@ -429,7 +429,7 @@ export default function PeriodsPage() {
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-base font-bold text-zinc-900 dark:text-white">New Tracking Period</h3>
+                <h3 className="text-base font-bold text-zinc-900 dark:text-white">New Habit Run</h3>
               </div>
               <button
                 onClick={() => { setShowCreateModal(false); resetForm(); }}
@@ -466,7 +466,7 @@ export default function PeriodsPage() {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="What is your primary intent for this period?"
+                  placeholder="What is your primary intent for this habit run?"
                   value={periodDesc}
                   onChange={(e) => setPeriodDesc(e.target.value)}
                   className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
@@ -486,7 +486,7 @@ export default function PeriodsPage() {
                   {finishOld && (
                     <label className="flex items-center gap-2 text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer">
                       <input type="checkbox" checked={carryOver} onChange={(e) => setCarryOver(e.target.checked)} className="accent-emerald-500" />
-                      Bring my current habits over to the new period
+                      Bring my current habits over to the new habit run
                     </label>
                   )}
                 </div>
@@ -578,7 +578,7 @@ export default function PeriodsPage() {
                   disabled={createMutation.isPending}
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl shadow cursor-pointer disabled:opacity-50"
                 >
-                  {createMutation.isPending ? 'Creating...' : 'Create Period'}
+                  {createMutation.isPending ? 'Creating...' : 'Create Habit Run'}
                 </button>
               </div>
             </form>
