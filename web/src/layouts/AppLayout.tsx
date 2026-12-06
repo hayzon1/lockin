@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import TooTuffBadge from '../components/TooTuffBadge';
 import {
   Target,
   Compass,
@@ -34,9 +35,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
 
   const baseNavItems = [
     { id: 'dashboard' as const, label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'periods' as const, label: 'Daily Habit', icon: Target },
     { id: 'tasks' as const, label: 'Tasks', icon: CheckSquare },
     { id: 'goals' as const, label: 'Goals', icon: Compass },
-    { id: 'periods' as const, label: 'Periods', icon: Target },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
@@ -123,7 +124,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30">
+        <header className="md:hidden flex items-center justify-between px-4 pb-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
@@ -155,6 +156,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
 
         <div className="p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto">
           {children}
+          <TooTuffBadge className="mt-10 text-center" />
         </div>
       </main>
 

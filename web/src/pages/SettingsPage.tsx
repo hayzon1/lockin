@@ -421,8 +421,8 @@ export default function SettingsPage() {
               <span>Export Personal Data</span>
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-lg mt-1">
-              Your data belongs to you. Download a comprehensive JSON export of your profile, tracking
-              periods, habit configurations, and all historical completions.
+              Your data belongs to you. Download a comprehensive JSON export of your profile, habit
+              runs, habit configurations, and all historical completions.
             </p>
           </div>
           <button
@@ -447,7 +447,7 @@ export default function SettingsPage() {
               <span>Delete Account</span>
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-lg mt-1">
-              Permanently erase your account, active tracking period, archived habits, and history.
+              Permanently erase your account, active habit run, archived habits, and history.
               This action is immediate and cannot be undone.
             </p>
           </div>

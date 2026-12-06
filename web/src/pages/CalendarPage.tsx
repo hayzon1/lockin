@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import DayStory from '../components/story/DayStory';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CheckCircle2, Circle } from 'lucide-react';
 
 export default function CalendarPage() {
+  const queryClient = useQueryClient();
   const today = new Date();
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth() + 1);
@@ -27,6 +28,25 @@ export default function CalendarPage() {
     queryKey: ['dayDetails', selectedDate],
     queryFn: () => api.getDailyChecklist(selectedDate!),
     enabled: !!selectedDate,
+  });
+
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const canEditDay = !!selectedDate && selectedDate <= todayStr;
+
+  const tickMutation = useMutation({
+    mutationFn: (v: { habitId: string; slot?: number; done: boolean }) =>
+      v.done
+        ? api.uncheckHabit(v.habitId, selectedDate!, v.slot)
+        : api.checkHabit(v.habitId, selectedDate!, v.slot),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['dayDetails'] });
+      queryClient.invalidateQueries({ queryKey: ['calendarMonth'] });
+      queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
+      queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
+      queryClient.invalidateQueries({ queryKey: ['habitAnalytics'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
+    },
   });
 
   const handlePrevMonth = () => {
@@ -67,7 +87,7 @@ export default function CalendarPage() {
   if (!activePeriod) {
     return (
       <div className="py-16 text-center text-sm text-zinc-500">
-        Please create or activate a tracking period to view the growth calendar.
+        Please create or activate a habit run to view the growth calendar.
       </div>
     );
   }
@@ -185,29 +205,66 @@ export default function CalendarPage() {
                 </span>
               </div>
 
+              {canEditDay && (
+                <p className="text-[11px] text-zinc-500 -mt-1">Forgot to tick? Tap a habit to mark it for this day.</p>
+              )}
               <div className="space-y-2">
                 {dayDetails.habits.map((h) => (
                   <div
                     key={h.habitId}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200 dark:border-zinc-800/80 text-xs text-zinc-700 dark:text-zinc-300"
+                    className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200 dark:border-zinc-800/80 text-xs text-zinc-700 dark:text-zinc-300"
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <button
+                      type="button"
+                      disabled={!canEditDay || tickMutation.isPending || h.targetCount > 1}
+                      onClick={() => tickMutation.mutate({ habitId: h.habitId, done: h.completed })}
+                      className={`w-full flex items-center justify-between text-left ${
+                        canEditDay && h.targetCount <= 1 ? 'cursor-pointer' : 'cursor-default'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        {h.completed ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-zinc-400 dark:text-zinc-600 shrink-0" />
+                        )}
+                        <span className={h.completed ? 'line-through text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-200'}>
+                          {h.name}
+                        </span>
+                      </span>
                       {h.completed ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-zinc-400 dark:text-zinc-600 shrink-0" />
-                      )}
-                      <span className={h.completed ? 'line-through text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-200'}>
-                        {h.name}
-                      </span>
-                    </div>
-                    {h.completed ? (
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-500 font-semibold uppercase">Done</span>
-                    ) : h.targetCount > 1 ? (
-                      <span className="text-[10px] text-zinc-500 font-semibold">
-                        {h.doneSlots.length}/{h.targetCount}
-                      </span>
-                    ) : null}
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-500 font-semibold uppercase">Done</span>
+                      ) : h.targetCount > 1 ? (
+                        <span className="text-[10px] text-zinc-500 font-semibold">
+                          {h.doneSlots.length}/{h.targetCount}
+                        </span>
+                      ) : null}
+                    </button>
+                    {h.targetCount > 1 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {Array.from({ length: h.targetCount }, (_, i) => {
+                          const ticked = h.doneSlots.includes(i);
+                          return (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={!canEditDay || tickMutation.isPending}
+                              onClick={() => tickMutation.mutate({ habitId: h.habitId, slot: i, done: ticked })}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                canEditDay ? 'cursor-pointer' : 'cursor-default'
+                              } ${
+                                ticked
+                                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
+                              }`}
+                            >
+                              {ticked ? '✓ ' : ''}
+                              {h.checkpoints?.[i] || `#${i + 1}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

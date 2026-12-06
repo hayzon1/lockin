@@ -60,7 +60,7 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
         subRange={SUB_RANGE}
         label="The short game"
         title="Break it into windows: 7, 14 or 30 days."
-        sub="Pick a tracking period and move your goal's habits into it. One active period at a time keeps you focused. Finish a window, start the next one, and keep everything."
+        sub="Pick a habit run and move your goal's habits into it. One active run at a time keeps you focused. Finish a window, start the next one, and keep everything."
       />
       <Visual p={p} from={0.06} className="mt-6 w-full max-w-sm sm:max-w-md">
         <motion.div style={{ opacity: chipOpacity, y: chipY }} className="flex flex-wrap justify-center gap-2">
@@ -118,5 +118,5 @@ function WindowContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function WindowBeat() {
-  return <ScrollStage heightVh={520} teaser="The short game">{(p) => <WindowContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={520}>{(p) => <WindowContent p={p} />}</ScrollStage>;
 }

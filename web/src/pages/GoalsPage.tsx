@@ -178,7 +178,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
     mutationFn: api.deleteGoal,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
-      setFeedback({ type: 'success', text: 'Long-term goal removed. Any habits you already adopted remain in your periods.' });
+      setFeedback({ type: 'success', text: 'Long-term goal removed. Any habits you already adopted remain in your habit runs.' });
     },
   });
 
@@ -278,7 +278,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
     let replaceActivePeriod = false;
     if (mode === 'START_NEW_PERIOD' && activePeriod) {
       const ok = confirm(
-        `You already have an active period ("${activePeriod.name}"). Mark it completed and start a new sprint for "${goal.title}"?`
+        `You already have an active habit run ("${activePeriod.name}"). Mark it completed and start a new sprint for "${goal.title}"?`
       );
       if (!ok) return;
       replaceActivePeriod = true;
@@ -859,7 +859,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
                             onClick={() => handleAdopt(goal, 'ADD_TO_ACTIVE_PERIOD')}
                             className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 disabled:opacity-50 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
                           >
-                            Add to Active Period
+                            Add to Active Habit Run
                           </button>
                         )}
                         <button
@@ -872,7 +872,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
                           <span>
                             {adoptHabitsMutation.isPending
                               ? 'Adding...'
-                              : `Start ${adoptDurationByGoal[goal.id] || 30}-Day Period`}
+                              : `Start ${adoptDurationByGoal[goal.id] || 30}-Day Habit Run`}
                           </span>
                         </button>
                       </div>

@@ -32,7 +32,7 @@ public class PeriodController {
     ) {
         PeriodResponse response = periodService.createPeriod(principal, request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response, "Tracking period created successfully"));
+                .body(ApiResponse.success(response, "Habit run created successfully"));
     }
 
     @GetMapping("/active")
@@ -67,7 +67,7 @@ public class PeriodController {
             @RequestBody UpdatePeriodRequest request
     ) {
         PeriodResponse response = periodService.updatePeriod(principal, periodId, request);
-        return ResponseEntity.ok(ApiResponse.success(response, "Tracking period updated successfully"));
+        return ResponseEntity.ok(ApiResponse.success(response, "Habit run updated successfully"));
     }
 
     @DeleteMapping("/{periodId}")
@@ -76,7 +76,7 @@ public class PeriodController {
             @PathVariable UUID periodId
     ) {
         periodService.deletePeriod(principal, periodId);
-        return ResponseEntity.ok(ApiResponse.success(null, "Tracking period deleted"));
+        return ResponseEntity.ok(ApiResponse.success(null, "Habit run deleted"));
     }
 
     @PostMapping("/{periodId}/complete")
@@ -85,6 +85,6 @@ public class PeriodController {
             @PathVariable UUID periodId
     ) {
         PeriodResponse response = periodService.completePeriod(principal, periodId);
-        return ResponseEntity.ok(ApiResponse.success(response, "Tracking period marked as completed"));
+        return ResponseEntity.ok(ApiResponse.success(response, "Habit run marked as completed"));
     }
 }

@@ -35,6 +35,14 @@ const STOPS: Stop[] = [
     example: 'Open it every day. One check at a time keeps the streak alive.',
   },
   {
+    id: 'periods',
+    label: 'Daily Habit',
+    icon: Target,
+    title: 'Set up your daily habits.',
+    body: 'Create your daily habits and choose how long to run them: 7, 14, 21, 30, 60 or 90 days. One habit run at a time keeps you focused.',
+    example: 'Start small. A 7 day window is a fine first one.',
+  },
+  {
     id: 'tasks',
     label: 'Tasks',
     icon: CheckSquare,
@@ -49,14 +57,6 @@ const STOPS: Stop[] = [
     title: 'Where you want to be.',
     body: 'Set a long-term goal with a target date, an identity statement and milestones. LOCKIN suggests the small daily habits that get you there.',
     example: 'Try: “I am becoming someone who shows up.”',
-  },
-  {
-    id: 'periods',
-    label: 'Periods',
-    icon: Target,
-    title: 'Short windows of focus.',
-    body: 'Pick a tracking period of 7, 14, 21, 30, 60 or 90 days and move your goal’s habits into it. One active period at a time keeps you focused.',
-    example: 'Start small. A 7 day window is a fine first one.',
   },
   {
     id: 'calendar',

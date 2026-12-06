@@ -288,7 +288,7 @@ public class AnalyticsService {
                 insights.add(new InsightDto(
                         "POSITIVE",
                         "Exceptional Discipline",
-                        String.format("You are performing at an impressive %.1f%% overall consistency for this tracking period.", overview.getOverallCompletionPercentage())
+                        String.format("You are performing at an impressive %.1f%% overall consistency for this habit run.", overview.getOverallCompletionPercentage())
                 ));
             } else if (overview.getOverallCompletionPercentage() >= 50.0) {
                 insights.add(new InsightDto(
@@ -317,7 +317,7 @@ public class AnalyticsService {
             insights.add(new InsightDto(
                     "POSITIVE",
                     "Strongest Anchor",
-                    String.format("'%s' is your most consistently maintained habit in this tracking period.", overview.getMostConsistentHabit())
+                    String.format("'%s' is your most consistently maintained habit in this habit run.", overview.getMostConsistentHabit())
             ));
         }
 
@@ -363,6 +363,6 @@ public class AnalyticsService {
 
     private TrackingPeriodEntity getPeriodAndVerify(UserPrincipal principal, UUID periodId) {
         return periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
     }
 }

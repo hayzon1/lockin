@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import * as api from '../services/api';
+import TooTuffBadge from '../components/TooTuffBadge';
 import { Target, ArrowRight, ShieldCheck, Mail, Lock, CheckCircle2, KeyRound, Sun, Moon, ArrowLeft } from 'lucide-react';
 
 export const WELCOME_KEY = 'lockin:welcome';
@@ -153,7 +154,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         <button
           type="button"
           onClick={onBack}
-          className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+          className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-4 flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -163,7 +164,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         type="button"
         onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
         title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white shadow-sm transition-colors cursor-pointer"
+        className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-4 p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white shadow-sm transition-colors cursor-pointer"
       >
         {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
       </button>
@@ -456,6 +457,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
           <ShieldCheck className="w-4 h-4 text-emerald-600/80 dark:text-emerald-500/80" />
           <span>Encrypted with BCrypt & HttpOnly Cookies • Private by Default</span>
         </div>
+        <TooTuffBadge className="mt-4 text-center" />
       </div>
     </div>
   );

@@ -88,7 +88,7 @@ export default function AdminPage() {
           <span>Platform Administration & User Monitoring</span>
         </h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-          Monitor user registrations, user demographics (age, gender), tracking periods, and system-wide activity.
+          Monitor user registrations, user demographics (age, gender), habit runs, and system-wide activity.
         </p>
       </div>
 
@@ -108,7 +108,7 @@ export default function AdminPage() {
 
           <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 shadow-sm dark:shadow-none backdrop-blur-sm">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Active Tracking Periods</span>
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Active Habit Runs</span>
               <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">{stats.activePeriods}</div>
@@ -219,7 +219,7 @@ export default function AdminPage() {
                 <th className="px-5 py-3">Demographics</th>
                 <th className="px-5 py-3">Role</th>
                 <th className="px-5 py-3">Verification</th>
-                <th className="px-5 py-3">Active Period</th>
+                <th className="px-5 py-3">Active Habit Run</th>
                 <th className="px-5 py-3">Habits / Checks</th>
                 <th className="px-5 py-3">Registered</th>
                 <th className="px-5 py-3 text-right">Actions</th>

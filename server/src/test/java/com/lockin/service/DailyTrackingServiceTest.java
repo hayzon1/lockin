@@ -160,6 +160,6 @@ class DailyTrackingServiceTest {
         periodService.completePeriod(principal, period.getId());
 
         AppException ex = assertThrows(AppException.class, () -> trackingService.checkHabit(principal, habit1, today));
-        assertTrue(ex.getMessage().contains("completed tracking period"));
+        assertTrue(ex.getMessage().contains("completed habit run"));
     }
 }

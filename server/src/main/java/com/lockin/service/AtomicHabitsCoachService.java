@@ -261,7 +261,7 @@ public class AtomicHabitsCoachService {
                     "Physical transformation is a lagging indicator of your daily training and recovery habits. Start embarrassingly easy, lock in the schedule first, then gradually increase intensity.",
                     List.of(
                             new MilestonePlan("Lock in the daily movement cue", "Complete 14 days of showing up consistently—even if some sessions use the 2-minute fallback.", d1),
-                            new MilestonePlan("Build baseline endurance & strength", "Reach 75%+ consistency across a full 30-day tracking period and log measurable progress.", d2),
+                            new MilestonePlan("Build baseline endurance & strength", "Reach 75%+ consistency across a full 30-day habit run and log measurable progress.", d2),
                             new MilestonePlan("Progressive overload phase", "Increase workout duration or difficulty by 20–30% while keeping sleep and hydration steady.", d3),
                             new MilestonePlan("Achieve: " + truncate(title, 120), "Hit your target fitness benchmark and transition into a sustainable maintenance system.", d4)
                     ),

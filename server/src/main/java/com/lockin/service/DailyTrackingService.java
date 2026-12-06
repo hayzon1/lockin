@@ -146,11 +146,11 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot check habits for a completed tracking period", HttpStatus.BAD_REQUEST);
+            throw new AppException("Cannot check habits for a completed habit run", HttpStatus.BAD_REQUEST);
         }
 
         if (date.isBefore(period.getStartDate()) || date.isAfter(period.getEndDate())) {
-            throw new AppException("Date is outside the tracking period bounds", HttpStatus.BAD_REQUEST);
+            throw new AppException("Date is outside the habit run bounds", HttpStatus.BAD_REQUEST);
         }
 
         if (!isHabitEligibleOnDate(habit, date)) {
@@ -192,7 +192,7 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot uncheck habits for a completed tracking period", HttpStatus.BAD_REQUEST);
+            throw new AppException("Cannot uncheck habits for a completed habit run", HttpStatus.BAD_REQUEST);
         }
 
         int target = habit.getTargetCount();

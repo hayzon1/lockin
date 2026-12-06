@@ -14,7 +14,6 @@ const SUB = 'Consistency can sound heavy. Building a habit is simpler: one small
 
 function SolutionContent({ p }: { p: MotionValue<number> }) {
   // Each message arrives together with its own graph, then the last sentence is read slowly.
-  const label = useTransform(p, [0, 0.04], [0, 1]);
   const line1In = useTransform(p, [0.04, 0.06], [0, 1]);
   const line1Dim = useTransform(p, [0.3, 0.36], [1, 0.35]);
   const line1Opacity = useTransform([line1In, line1Dim], ([a, b]: number[]) => a * b);
@@ -28,9 +27,7 @@ function SolutionContent({ p }: { p: MotionValue<number> }) {
 
   return (
     <>
-      <motion.div style={{ opacity: label }}>
-        <BeatLabel>The solution</BeatLabel>
-      </motion.div>
+      <BeatLabel>The solution</BeatLabel>
 
       <div className="mt-4 max-w-3xl text-balance">
         <motion.h2 style={{ opacity: line1Opacity }} className={HEADLINE}>
@@ -93,5 +90,5 @@ function SolutionContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function SolutionBeat() {
-  return <ScrollStage heightVh={520} teaser="The solution">{(p) => <SolutionContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={520}>{(p) => <SolutionContent p={p} />}</ScrollStage>;
 }

@@ -60,7 +60,7 @@ public class PeriodService {
         TrackingPeriodEntity previous = periodRepository.findByUserIdAndStatus(userId, PeriodStatus.ACTIVE).orElse(null);
         if (previous != null) {
             if (!Boolean.TRUE.equals(request.getCompleteActive())) {
-                throw new AppException("You already have an active period. Finish it first, or tick the box to finish it and start this one. Your old data stays.", HttpStatus.CONFLICT);
+                throw new AppException("You already have an active habit run. Finish it first, or tick the box to finish it and start this one. Your old data stays.", HttpStatus.CONFLICT);
             }
             // Finishing is not deleting: every tick, streak and story of the old period stays.
             previous.setStatus(PeriodStatus.COMPLETED);
@@ -148,7 +148,7 @@ public class PeriodService {
     public PeriodResponse getPeriodById(UserPrincipal principal, UUID periodId) {
         return periodRepository.findByIdAndUserId(periodId, principal.getId())
                 .map(this::toResponse)
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
     }
 
     @Transactional(readOnly = true)
@@ -162,7 +162,7 @@ public class PeriodService {
     @Transactional
     public PeriodResponse updatePeriod(UserPrincipal principal, UUID periodId, UpdatePeriodRequest request) {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         // Renaming is always allowed, including finished periods. Ticks and dates stay untouched.
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
@@ -179,7 +179,7 @@ public class PeriodService {
     @Transactional
     public PeriodResponse completePeriod(UserPrincipal principal, UUID periodId) {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
 
         period.setStatus(PeriodStatus.COMPLETED);
         TrackingPeriodEntity updated = periodRepository.save(period);
@@ -190,7 +190,7 @@ public class PeriodService {
     @Transactional
     public void deletePeriod(UserPrincipal principal, UUID periodId) {
         TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Tracking period not found", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
         periodRepository.delete(period);
     }
 
