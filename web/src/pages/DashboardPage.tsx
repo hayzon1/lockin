@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
-import type { DailyChecklist } from '../types';
+import type { DailyChecklist, DailyChecklistItem } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import TodaysLessons from '../components/learning/TodaysLessons';
 import StoryNudge from '../components/story/StoryNudge';
@@ -44,6 +44,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const [isAddingHabit, setIsAddingHabit] = useState(false);
   const [newHabitTimes, setNewHabitTimes] = useState(1);
   const [salahAdded, setSalahAdded] = useState(false);
+  const [editing, setEditing] = useState<DailyChecklistItem | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', description: '', category: '', twoMinuteVersion: '', habitStackCue: '' });
 
   // Active Period
   const { data: activePeriod, isLoading: periodLoading } = useQuery({
@@ -237,6 +239,42 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     },
   });
 
+  const editHabitMutation = useMutation({
+    mutationFn: (v: { habitId: string; body: Parameters<typeof api.updateHabit>[1] }) =>
+      api.updateHabit(v.habitId, v.body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dailyChecklist'] });
+      queryClient.invalidateQueries({ queryKey: ['activePeriod'] });
+      setEditing(null);
+    },
+  });
+
+  const openEditHabit = (item: DailyChecklistItem) => {
+    setEditing(item);
+    setEditForm({
+      name: item.name,
+      description: item.description ?? '',
+      category: item.category ?? '',
+      twoMinuteVersion: item.twoMinuteVersion ?? '',
+      habitStackCue: item.habitStackCue ?? '',
+    });
+  };
+
+  const submitEditHabit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !editForm.name.trim()) return;
+    editHabitMutation.mutate({
+      habitId: editing.habitId,
+      body: {
+        name: editForm.name.trim(),
+        description: editForm.description.trim(),
+        category: editForm.category.trim(),
+        twoMinuteVersion: editForm.twoMinuteVersion.trim(),
+        habitStackCue: editForm.habitStackCue.trim(),
+      },
+    });
+  };
+
   const handleRemoveHabit = (habitId: string, name: string) => {
     if (window.confirm(`Remove "${name}" from your daily habits?`)) archiveHabitMutation.mutate(habitId);
   };
@@ -296,6 +334,86 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
 
   return (
     <div className="space-y-6">
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditing(null)}>
+          <form
+            onSubmit={submitEditHabit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3 shadow-xl"
+          >
+            <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Edit habit</h3>
+            <label className="block text-xs text-zinc-500 space-y-1">
+              <span>Name</span>
+              <input
+                type="text" required
+                placeholder="Habit name"
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500 space-y-1">
+              <span>Description</span>
+              <input
+                type="text"
+                placeholder="Optional"
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500 space-y-1">
+              <span>Category</span>
+              <input
+                type="text"
+                placeholder="e.g. Health, Learning"
+                value={editForm.category}
+                onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500 space-y-1">
+              <span>2-minute version</span>
+              <input
+                type="text"
+                placeholder="The tiny version for a bad day"
+                value={editForm.twoMinuteVersion}
+                onChange={(e) => setEditForm({ ...editForm, twoMinuteVersion: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500 space-y-1">
+              <span>Cue (after I...)</span>
+              <input
+                type="text"
+                placeholder="After I brush my teeth, I will..."
+                value={editForm.habitStackCue}
+                onChange={(e) => setEditForm({ ...editForm, habitStackCue: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </label>
+            {editHabitMutation.isError && (
+              <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">Could not save. Try again.</p>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="submit"
+                disabled={editHabitMutation.isPending}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+              >
+                {editHabitMutation.isPending ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-3 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {/* Top Banner / Period Overview */}
       <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm dark:shadow-none backdrop-blur-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -433,6 +551,14 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                           </span>
                           <button
                             type="button"
+                            onClick={() => openEditHabit(item)}
+                            aria-label={`Edit ${item.name}`}
+                            className="text-[11px] text-zinc-400 hover:text-emerald-500 cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleRemoveHabit(item.habitId, item.name)}
                             aria-label={`Remove ${item.name}`}
                             className="text-[11px] text-zinc-400 hover:text-rose-500 cursor-pointer"
@@ -538,14 +664,24 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </span>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveHabit(item.habitId, item.name)}
-                    aria-label={`Remove ${item.name}`}
-                    className="absolute top-1.5 right-2.5 text-[10px] text-zinc-400 hover:text-rose-500 cursor-pointer"
-                  >
-                    Remove
-                  </button>
+                  <span className="absolute top-1.5 right-2.5 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditHabit(item)}
+                      aria-label={`Edit ${item.name}`}
+                      className="text-[10px] text-zinc-400 hover:text-emerald-500 cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveHabit(item.habitId, item.name)}
+                      aria-label={`Remove ${item.name}`}
+                      className="text-[10px] text-zinc-400 hover:text-rose-500 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </span>
                   </div>
                   )
                 )}

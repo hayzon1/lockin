@@ -14,6 +14,7 @@ interface AuthContextType {
     age?: number,
     gender?: string
   ) => Promise<User>;
+  loginWithLink: (token: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -46,6 +47,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, password: string) => {
     const loggedUser = await api.login({ email, password });
     setUser(loggedUser);
+  };
+
+  const loginWithLink = async (token: string) => {
+    const linkedUser = await api.consumeLoginLink(token);
+    setUser(linkedUser);
   };
 
   const register = async (
@@ -81,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithLink, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

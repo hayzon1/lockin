@@ -93,5 +93,5 @@ function SolutionContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function SolutionBeat() {
-  return <ScrollStage heightVh={520}>{(p) => <SolutionContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={520} teaser="The solution">{(p) => <SolutionContent p={p} />}</ScrollStage>;
 }

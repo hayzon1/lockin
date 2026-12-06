@@ -123,7 +123,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30">
+        <header className="md:hidden flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
@@ -167,14 +167,14 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
             <button
               key={item.id}
               onClick={() => setCurrentTab(item.id)}
-              className={`flex-1 min-w-[54px] flex flex-col items-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors shrink-0 ${
+              className={`flex-1 min-w-[62px] flex flex-col items-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors shrink-0 ${
                 isActive
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate max-w-full">{item.label}</span>
+              <span className="whitespace-nowrap leading-tight">{item.label}</span>
             </button>
           );
         })}

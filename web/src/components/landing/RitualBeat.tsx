@@ -110,5 +110,5 @@ function RitualContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function RitualBeat() {
-  return <ScrollStage heightVh={360}>{(p) => <RitualContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={360} teaser="The ritual">{(p) => <RitualContent p={p} />}</ScrollStage>;
 }

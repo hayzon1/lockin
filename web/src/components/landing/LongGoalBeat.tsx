@@ -74,5 +74,5 @@ function LongGoalContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function LongGoalBeat() {
-  return <ScrollStage heightVh={560}>{(p) => <LongGoalContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={560} teaser="The long game">{(p) => <LongGoalContent p={p} />}</ScrollStage>;
 }

@@ -79,6 +79,15 @@ export async function resendVerification(email: string): Promise<void> {
   await api.post('/auth/resend-verification', { email });
 }
 
+export async function requestLoginLink(email: string): Promise<void> {
+  await api.post('/auth/login-link', { email });
+}
+
+export async function consumeLoginLink(token: string): Promise<User> {
+  const { data } = await api.post<ApiResponse<User>>('/auth/login-link/consume', { token });
+  return data.data;
+}
+
 export async function forgotPassword(email: string): Promise<void> {
   await api.post('/auth/forgot-password', { email });
 }

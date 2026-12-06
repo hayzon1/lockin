@@ -78,5 +78,5 @@ function ProofContent({ p }: { p: MotionValue<number> }) {
 }
 
 export default function ProofBeat() {
-  return <ScrollStage heightVh={320}>{(p) => <ProofContent p={p} />}</ScrollStage>;
+  return <ScrollStage heightVh={320} teaser="The proof">{(p) => <ProofContent p={p} />}</ScrollStage>;
 }
