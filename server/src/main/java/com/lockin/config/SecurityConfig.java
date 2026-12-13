@@ -3,6 +3,7 @@ package com.lockin.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lockin.dto.ApiResponse;
 import com.lockin.security.JwtAuthFilter;
+import com.lockin.security.PersonalAccessTokenAuthFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -33,15 +34,18 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final PersonalAccessTokenAuthFilter personalAccessTokenAuthFilter;
     private final ObjectMapper objectMapper;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
+            PersonalAccessTokenAuthFilter personalAccessTokenAuthFilter,
             ObjectMapper objectMapper,
             @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}") String allowedOriginsStr
     ) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.personalAccessTokenAuthFilter = personalAccessTokenAuthFilter;
         this.objectMapper = objectMapper;
         this.allowedOrigins = Arrays.stream(allowedOriginsStr.split(","))
                 .map(String::trim)
@@ -84,7 +88,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                // After JWT so a connector token wins over any session cookie;
+                // the filter itself confines tokens to /api/v1/connector/**
+                .addFilterAfter(personalAccessTokenAuthFilter, JwtAuthFilter.class);
 
         return http.build();
     }
