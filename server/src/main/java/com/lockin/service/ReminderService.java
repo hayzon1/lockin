@@ -19,13 +19,16 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -121,12 +124,24 @@ public class ReminderService {
             throw new AppException("Add your city and country for prayer times", HttpStatus.BAD_REQUEST);
         }
         settingsRepository.save(s);
+        wake();
         return get(userId);
     }
+
+    /** Next moment worth asking the database. Until then the scheduler does nothing, so Neon can sleep. */
+    private volatile Instant nextCheck = Instant.EPOCH;
+    private static final Duration SAFETY_RECHECK = Duration.ofHours(6);
+    private static final Duration IN_WINDOW_RECHECK = Duration.ofMinutes(15);
+
+    /** Call when settings or devices change so the new schedule is picked up on the next tick. */
+    public void wake() { nextCheck = Instant.EPOCH; }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
     public void sendDueReminders() {
         if (!pushService.isEnabled()) return;
+        Instant nowI = Instant.now();
+        if (nowI.isBefore(nextCheck)) return;
+        Instant next = nowI.plus(SAFETY_RECHECK);
         for (ReminderSettingsEntity s : settingsRepository.findByEnabledTrue()) {
             if (!pushService.hasDevice(s.getUserId())) continue;
             UserEntity user = userRepository.findById(s.getUserId()).orElse(null);
@@ -136,8 +151,53 @@ public class ReminderService {
             if (s.isLessonEnabled()) run("lesson", s, () -> handleLesson(s, user));
             if (s.isTaskEnabled()) run("task", s, () -> handleTasks(s, user));
             if (s.isPrayerEnabled()) run("prayer", s, () -> handlePrayer(s));
+            try {
+                Instant due = nextDueFor(s, nowI);
+                if (due.isBefore(next)) next = due;
+            } catch (Exception ex) {
+                log.warn("Could not work out next reminder for user {}: {}", s.getUserId(), ex.getMessage());
+                Instant soon = nowI.plus(IN_WINDOW_RECHECK);
+                if (soon.isBefore(next)) next = soon;
+            }
         }
+        nextCheck = next;
     }
+
+    private Instant nextDueFor(ReminderSettingsEntity s, Instant nowI) {
+        ZoneId zone = ZoneId.of(s.getTimeZone());
+        ZonedDateTime now = nowI.atZone(zone);
+        LocalDate today = now.toLocalDate();
+        Instant best = nowI.plus(SAFETY_RECHECK);
+        if (s.isHabitEnabled())  best = min(best, slot(now, s.getReminderTime(), s.getLastSentDate()));
+        if (s.isStoryEnabled())  best = min(best, slot(now, s.getStoryTime(), s.getStoryLastSent()));
+        if (s.isLessonEnabled()) best = min(best, slot(now, s.getLessonTime(), s.getLessonLastSent()));
+        if (s.isTaskEnabled())   best = min(best, slot(now, s.getTaskDigestTime(), s.getTaskDigestLastSent()));
+        if (s.isPrayerEnabled() && s.getPrayerCity() != null && s.getPrayerCountry() != null) {
+            var day = prayerTimesService.forDay(s.getPrayerCity(), s.getPrayerCountry(), today);
+            Set<String> sent = today.equals(s.getPrayerSentDate()) && s.getPrayerSent() != null
+                    ? new HashSet<>(Arrays.asList(s.getPrayerSent().split(","))) : Set.of();
+            Instant p = day.flatMap(d -> d.times().entrySet().stream()
+                            .filter(e -> !sent.contains(e.getKey()) && e.getValue().isAfter(nowI))
+                            .map(Map.Entry::getValue)
+                            .min(Instant::compareTo))
+                    .orElse(today.plusDays(1).atTime(0, 5).atZone(zone).toInstant());
+            best = min(best, p);
+        }
+        return best;
+    }
+
+    /** Today's slot if still unsent, otherwise tomorrow's. Inside an open send window, check again in 15 minutes. */
+    private Instant slot(ZonedDateTime now, String time, LocalDate lastSent) {
+        LocalDate today = now.toLocalDate();
+        ZonedDateTime t = today.atTime(LocalTime.parse(time)).atZone(now.getZone());
+        boolean doneToday = today.equals(lastSent);
+        boolean windowOver = now.isAfter(t.plusMinutes(SEND_WINDOW_MINUTES));
+        if (doneToday || windowOver) return t.plusDays(1).toInstant();
+        if (!now.isBefore(t)) return now.toInstant().plus(IN_WINDOW_RECHECK);
+        return t.toInstant();
+    }
+
+    private static Instant min(Instant a, Instant b) { return a.isBefore(b) ? a : b; }
 
     private void run(String kind, ReminderSettingsEntity s, Runnable job) {
         try {
