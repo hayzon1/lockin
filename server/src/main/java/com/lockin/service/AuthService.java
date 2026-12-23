@@ -130,7 +130,10 @@ public class AuthService {
         EmailVerificationTokenEntity tokenEntity = new EmailVerificationTokenEntity(user, tokenHash, expiresAt);
         verificationTokenRepository.save(tokenEntity);
 
-        emailService.sendVerificationEmail(user.getEmail(), rawToken);
+        // Only email a verification link when the account still needs one.
+        if (!user.isEmailVerified()) {
+            emailService.sendVerificationEmail(user.getEmail(), rawToken);
+        }
 
         // If auto-verify is active and response is provided, automatically issue session cookie
         if (user.isEmailVerified() && response != null) {

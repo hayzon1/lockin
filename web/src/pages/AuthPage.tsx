@@ -29,6 +29,22 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Password reset links land on /reset-password?token=...
+  const [resetToken, setResetToken] = useState<string | null>(() =>
+    window.location.pathname === '/reset-password'
+      ? new URLSearchParams(window.location.search).get('token')
+      : null
+  );
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [offerTokenEntry, setOfferTokenEntry] = useState(false);
+
+  const leaveReset = () => {
+    setResetToken(null);
+    setNewPassword('');
+    setConfirmNewPassword('');
+    window.history.replaceState({}, document.title, '/');
+  };
 
   // Check URL query parameters for ?token=... on page load
   useEffect(() => {
@@ -44,6 +60,8 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         .finally(() => setLoading(false));
       return;
     }
+    // Reset links carry ?token= too, but they are handled by the reset form.
+    if (window.location.pathname === '/reset-password') return;
     const token = params.get('token');
     if (token) {
       setLoading(true);
@@ -67,10 +85,22 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
+    setOfferTokenEntry(false);
     setLoading(true);
 
     try {
-      if (isVerifyToken) {
+      if (resetToken) {
+        if (newPassword.length < 8) {
+          throw new Error('Password must be at least 8 characters.');
+        }
+        if (newPassword !== confirmNewPassword) {
+          throw new Error('Passwords do not match');
+        }
+        await api.resetPassword({ token: resetToken, newPassword, confirmNewPassword });
+        leaveReset();
+        setPassword('');
+        setSuccessMessage('Password updated. Sign in with your new password.');
+      } else if (isVerifyToken) {
         if (!tokenInput.trim()) {
           throw new Error('Please enter your verification token.');
         }
@@ -83,7 +113,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         setSuccessMessage('If an account exists with this email, a sign-in link is on its way. It works once and lasts 15 minutes. Open it on this device.');
       } else if (isForgotPassword) {
         await api.forgotPassword(email);
-        setSuccessMessage('If an account exists with this email, a reset link has been dispatched.');
+        setSuccessMessage('If an account exists with this email, a reset link is on its way. It lasts 1 hour. Check your spam folder if you do not see it.');
       } else if (isRegister) {
         if (password !== confirmPassword) {
           throw new Error('Passwords do not match');
@@ -115,6 +145,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
         }
         if (!regUser.emailVerified) {
           setSuccessMessage('Registration successful! Please check your email for the verification link.');
+          setOfferTokenEntry(true);
           setIsRegister(false);
         }
       } else {
@@ -140,7 +171,8 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
     setError(null);
     try {
       await api.resendVerification(email.trim());
-      setSuccessMessage('A fresh verification token has been dispatched.');
+      setSuccessMessage('A fresh verification link is on its way. Check your inbox and spam folder.');
+      setOfferTokenEntry(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to resend verification.');
     } finally {
@@ -209,7 +241,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
               <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
               <div className="space-y-1">
                 <p>{successMessage}</p>
-                {!isVerifyToken && !isLinkMode && (
+                {offerTokenEntry && !isVerifyToken && (
                   <button
                     type="button"
                     onClick={() => { setIsVerifyToken(true); }}
@@ -223,7 +255,51 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {isVerifyToken ? (
+            {resetToken ? (
+              <>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Choose a new password for your account. Use at least 8 characters.
+                </p>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-zinc-400 dark:text-zinc-500 absolute left-3.5 top-3.5" />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-zinc-400 dark:text-zinc-500 absolute left-3.5 top-3.5" />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : isVerifyToken ? (
               <div>
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
                   Verification Token (UUID)
@@ -362,6 +438,8 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
               <span>
                 {loading
                   ? 'Processing...'
+                  : resetToken
+                  ? 'Set New Password'
                   : isVerifyToken
                   ? 'Verify Email Account'
                   : isLinkMode
@@ -377,7 +455,15 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
           </form>
 
           <div className="mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-800/80 flex flex-col gap-2.5 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            {isVerifyToken ? (
+            {resetToken ? (
+              <button
+                type="button"
+                onClick={() => { leaveReset(); setError(null); }}
+                className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              >
+                Back to Sign In
+              </button>
+            ) : isVerifyToken ? (
               <button
                 type="button"
                 onClick={() => { setIsVerifyToken(false); setError(null); }}

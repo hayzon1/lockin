@@ -12,6 +12,11 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Sends LOCKIN's transactional emails (verification, password reset, sign-in link).
+ * Provider order: the Apps Script mailer, then Resend, then logging the link (local dev).
+ * Every failure posts the link to the admin Discord channel so it can be sent by hand.
+ */
 @Service
 public class EmailService {
 
@@ -41,7 +46,7 @@ public class EmailService {
             @Value("${app.email.reset-mailer-url:}") String mailerUrl,
             @Value("${app.email.reset-mailer-secret:}") String mailerSecret
     ) {
-        this.baseUrl = baseUrl;
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.resendApiKey = resendApiKey;
         this.fromAddress = fromAddress;
         this.discordWebhook = discordWebhook;
@@ -51,35 +56,42 @@ public class EmailService {
 
     public void sendVerificationEmail(String email, String rawToken) {
         latestVerificationTokens.put(email.toLowerCase(), rawToken);
-        String verifyUrl = baseUrl + "/verify-email?token=" + rawToken;
-        log.info("----------------------------------------------------------------");
-        log.info("Sending Email Verification to: {}", email);
-        log.info("Verification URL: {}", verifyUrl);
-        log.info("Verification Token: {}", rawToken);
-        log.info("----------------------------------------------------------------");
+        String link = baseUrl + "/verify-email?token=" + rawToken;
+        deliver(email, EmailTemplates.verifyEmail(link), link, "email verification");
     }
 
     public void sendPasswordResetEmail(String email, String rawToken) {
         latestResetTokens.put(email.toLowerCase(), rawToken);
-        String resetUrl = baseUrl + "/reset-password?token=" + rawToken;
-        log.info("----------------------------------------------------------------");
-        log.info("Sending Password Reset to: {}", email);
-        log.info("Reset URL: {}", resetUrl);
-        log.info("Reset Token: {}", rawToken);
-        log.info("----------------------------------------------------------------");
-        sendResetViaMailer(email, resetUrl);
+        String link = baseUrl + "/reset-password?token=" + rawToken;
+        deliver(email, EmailTemplates.passwordReset(link), link, "password reset");
     }
 
-    private void sendResetViaMailer(String email, String resetUrl) {
-        String manual = "**LOCKIN password reset**\nTo: " + email
-                + "\nLink (expires in 1h):\n<" + resetUrl + ">";
-        if (mailerUrl == null || mailerUrl.isBlank() || mailerSecret == null || mailerSecret.isBlank()) {
-            notifyAdmin(manual + "\nMailer not set up, send it manually.");
-            return;
+    public void sendLoginLinkEmail(String email, String rawToken) {
+        String link = baseUrl + "/?login=" + rawToken;
+        deliver(email, EmailTemplates.loginLink(link), link, "sign-in link");
+    }
+
+    private void deliver(String to, EmailTemplates.Email mail, String link, String kind) {
+        if (notBlank(mailerUrl) && notBlank(mailerSecret)) {
+            sendViaMailer(to, mail, link, kind);
+        } else if (notBlank(resendApiKey)) {
+            sendViaResend(to, mail, link, kind);
+        } else {
+            // Local dev: no provider configured, print the link instead.
+            log.info("----------------------------------------------------------------");
+            log.info("{} for {} (no email provider set): {}", kind, to, link);
+            log.info("----------------------------------------------------------------");
+            notifyAdmin(manualNotice(kind, to, link, "No email provider is set up"));
         }
+    }
+
+    private void sendViaMailer(String to, EmailTemplates.Email mail, String link, String kind) {
         String body = "{\"secret\":" + json(mailerSecret)
-                + ",\"email\":" + json(email)
-                + ",\"link\":" + json(resetUrl) + "}";
+                + ",\"to\":" + json(to)
+                + ",\"subject\":" + json(mail.subject())
+                + ",\"html\":" + json(mail.html())
+                + ",\"text\":" + json(mail.text())
+                + ",\"link\":" + json(link) + "}";
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(mailerUrl))
                     .timeout(Duration.ofSeconds(20))
@@ -88,42 +100,28 @@ public class EmailService {
                     .build();
             mailerHttp.sendAsync(req, HttpResponse.BodyHandlers.ofString())
                     .thenAccept(res -> {
-                        if (res.statusCode() < 300 && res.body() != null && res.body().contains("\"status\":200")) {
-                            log.info("Reset email sent to {}", email);
-                            notifyAdmin("**LOCKIN password reset** emailed automatically to " + email);
+                        String resBody = res.body() == null ? "" : res.body();
+                        if (res.statusCode() < 300 && resBody.contains("\"status\":200")) {
+                            sent(kind, to);
                         } else {
-                            log.warn("Reset mailer failed ({}): {}", res.statusCode(), res.body());
-                            notifyAdmin(manual + "\nMailer failed, send it manually.");
+                            failed(kind, to, link, "Mailer said " + res.statusCode() + " " + resBody);
                         }
                     })
                     .exceptionally(e -> {
-                        log.warn("Reset mailer failed: {}", e.toString());
-                        notifyAdmin(manual + "\nMailer failed, send it manually.");
+                        failed(kind, to, link, "Mailer error " + e);
                         return null;
                     });
         } catch (Exception e) {
-            log.warn("Reset mailer failed: {}", e.toString());
-            notifyAdmin(manual + "\nMailer failed, send it manually.");
+            failed(kind, to, link, "Mailer error " + e);
         }
     }
 
-    public void sendLoginLinkEmail(String email, String rawToken) {
-        String url = baseUrl + "/?login=" + rawToken;
-        if (resendApiKey == null || resendApiKey.isBlank()) {
-            // Local dev: no email provider configured, print the link instead.
-            log.info("----------------------------------------------------------------");
-            log.info("Sign-in link for {} (no email provider set): {}", email, url);
-            log.info("----------------------------------------------------------------");
-            return;
-        }
-        String html = "<p>Tap the button to sign in to LOCKIN. The link works once and expires in 15 minutes.</p>"
-                + "<p><a href=\"" + url + "\" style=\"display:inline-block;padding:12px 20px;background:#059669;"
-                + "color:#ffffff;border-radius:10px;text-decoration:none;font-weight:600\">Sign in to LOCKIN</a></p>"
-                + "<p style=\"color:#71717a;font-size:12px\">If you did not ask for this, ignore this email.</p>";
+    private void sendViaResend(String to, EmailTemplates.Email mail, String link, String kind) {
         String body = "{\"from\":" + json(fromAddress)
-                + ",\"to\":[" + json(email) + "]"
-                + ",\"subject\":" + json("Your LOCKIN sign-in link")
-                + ",\"html\":" + json(html) + "}";
+                + ",\"to\":[" + json(to) + "]"
+                + ",\"subject\":" + json(mail.subject())
+                + ",\"html\":" + json(mail.html())
+                + ",\"text\":" + json(mail.text()) + "}";
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
                     .timeout(Duration.ofSeconds(15))
@@ -131,17 +129,40 @@ public class EmailService {
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() >= 300) {
-                log.warn("Resend rejected the sign-in email ({}): {}", res.statusCode(), res.body());
-            }
+            http.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                    .thenAccept(res -> {
+                        if (res.statusCode() < 300) {
+                            sent(kind, to);
+                        } else {
+                            failed(kind, to, link, "Resend said " + res.statusCode() + " " + res.body());
+                        }
+                    })
+                    .exceptionally(e -> {
+                        failed(kind, to, link, "Resend error " + e);
+                        return null;
+                    });
         } catch (Exception e) {
-            log.warn("Could not send the sign-in email: {}", e.toString());
+            failed(kind, to, link, "Resend error " + e);
         }
     }
 
+    private void sent(String kind, String to) {
+        log.info("Sent {} email to {}", kind, to);
+        notifyAdmin("**LOCKIN** " + kind + " email sent to " + to);
+    }
+
+    private void failed(String kind, String to, String link, String reason) {
+        log.warn("Could not send {} email to {}: {}", kind, to, reason);
+        notifyAdmin(manualNotice(kind, to, link, "Sending failed"));
+    }
+
+    private static String manualNotice(String kind, String to, String link, String reason) {
+        return "**LOCKIN " + kind + "** for " + to
+                + "\n" + reason + ". Send this link to that address only:\n<" + link + ">";
+    }
+
     private void notifyAdmin(String text) {
-        if (discordWebhook == null || discordWebhook.isBlank()) return;
+        if (!notBlank(discordWebhook)) return;
         String body = "{\"content\":" + json(text)
                 + ",\"allowed_mentions\":{\"parse\":[]}}";
         try {
@@ -163,6 +184,10 @@ public class EmailService {
         } catch (Exception e) {
             log.warn("Discord notify failed: {}", e.toString());
         }
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.isBlank();
     }
 
     private static String json(String value) {
