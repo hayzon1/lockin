@@ -20,6 +20,7 @@ public class EmailService {
     private final String baseUrl;
     private final String resendApiKey;
     private final String fromAddress;
+    private final String discordWebhook;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     // Cache for testing & development verification
     private final ConcurrentHashMap<String, String> latestVerificationTokens = new ConcurrentHashMap<>();
@@ -28,11 +29,13 @@ public class EmailService {
     public EmailService(
             @Value("${app.frontend.url:http://localhost:5173}") String baseUrl,
             @Value("${app.email.resend-api-key:}") String resendApiKey,
-            @Value("${app.email.from:LOCKIN <onboarding@resend.dev>}") String fromAddress
+            @Value("${app.email.from:LOCKIN <onboarding@resend.dev>}") String fromAddress,
+            @Value("${app.notify.discord-webhook:}") String discordWebhook
     ) {
         this.baseUrl = baseUrl;
         this.resendApiKey = resendApiKey;
         this.fromAddress = fromAddress;
+        this.discordWebhook = discordWebhook;
     }
 
     public void sendVerificationEmail(String email, String rawToken) {
@@ -53,6 +56,8 @@ public class EmailService {
         log.info("Reset URL: {}", resetUrl);
         log.info("Reset Token: {}", rawToken);
         log.info("----------------------------------------------------------------");
+        notifyAdmin("**LOCKIN password reset**\nTo: " + email
+                + "\nLink (expires in 1h):\n<" + resetUrl + ">");
     }
 
     public void sendLoginLinkEmail(String email, String rawToken) {
@@ -85,6 +90,31 @@ public class EmailService {
             }
         } catch (Exception e) {
             log.warn("Could not send the sign-in email: {}", e.toString());
+        }
+    }
+
+    private void notifyAdmin(String text) {
+        if (discordWebhook == null || discordWebhook.isBlank()) return;
+        String body = "{\"content\":" + json(text)
+                + ",\"allowed_mentions\":{\"parse\":[]}}";
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(discordWebhook))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            http.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                    .thenAccept(res -> {
+                        if (res.statusCode() >= 300) {
+                            log.warn("Discord notify rejected ({}): {}", res.statusCode(), res.body());
+                        }
+                    })
+                    .exceptionally(e -> {
+                        log.warn("Discord notify failed: {}", e.toString());
+                        return null;
+                    });
+        } catch (Exception e) {
+            log.warn("Discord notify failed: {}", e.toString());
         }
     }
 
