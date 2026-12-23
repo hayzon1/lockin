@@ -21,6 +21,13 @@ public class EmailService {
     private final String resendApiKey;
     private final String fromAddress;
     private final String discordWebhook;
+    private final String mailerUrl;
+    private final String mailerSecret;
+    // Apps Script answers a POST with a redirect, so this client follows them.
+    private final HttpClient mailerHttp = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     // Cache for testing & development verification
     private final ConcurrentHashMap<String, String> latestVerificationTokens = new ConcurrentHashMap<>();
@@ -30,12 +37,16 @@ public class EmailService {
             @Value("${app.frontend.url:http://localhost:5173}") String baseUrl,
             @Value("${app.email.resend-api-key:}") String resendApiKey,
             @Value("${app.email.from:LOCKIN <onboarding@resend.dev>}") String fromAddress,
-            @Value("${app.notify.discord-webhook:}") String discordWebhook
+            @Value("${app.notify.discord-webhook:}") String discordWebhook,
+            @Value("${app.email.reset-mailer-url:}") String mailerUrl,
+            @Value("${app.email.reset-mailer-secret:}") String mailerSecret
     ) {
         this.baseUrl = baseUrl;
         this.resendApiKey = resendApiKey;
         this.fromAddress = fromAddress;
         this.discordWebhook = discordWebhook;
+        this.mailerUrl = mailerUrl;
+        this.mailerSecret = mailerSecret;
     }
 
     public void sendVerificationEmail(String email, String rawToken) {
@@ -56,8 +67,44 @@ public class EmailService {
         log.info("Reset URL: {}", resetUrl);
         log.info("Reset Token: {}", rawToken);
         log.info("----------------------------------------------------------------");
-        notifyAdmin("**LOCKIN password reset**\nTo: " + email
-                + "\nLink (expires in 1h):\n<" + resetUrl + ">");
+        sendResetViaMailer(email, resetUrl);
+    }
+
+    private void sendResetViaMailer(String email, String resetUrl) {
+        String manual = "**LOCKIN password reset**\nTo: " + email
+                + "\nLink (expires in 1h):\n<" + resetUrl + ">";
+        if (mailerUrl == null || mailerUrl.isBlank() || mailerSecret == null || mailerSecret.isBlank()) {
+            notifyAdmin(manual + "\nMailer not set up, send it manually.");
+            return;
+        }
+        String body = "{\"secret\":" + json(mailerSecret)
+                + ",\"email\":" + json(email)
+                + ",\"link\":" + json(resetUrl) + "}";
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(mailerUrl))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            mailerHttp.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                    .thenAccept(res -> {
+                        if (res.statusCode() < 300 && res.body() != null && res.body().contains("\"status\":200")) {
+                            log.info("Reset email sent to {}", email);
+                            notifyAdmin("**LOCKIN password reset** emailed automatically to " + email);
+                        } else {
+                            log.warn("Reset mailer failed ({}): {}", res.statusCode(), res.body());
+                            notifyAdmin(manual + "\nMailer failed, send it manually.");
+                        }
+                    })
+                    .exceptionally(e -> {
+                        log.warn("Reset mailer failed: {}", e.toString());
+                        notifyAdmin(manual + "\nMailer failed, send it manually.");
+                        return null;
+                    });
+        } catch (Exception e) {
+            log.warn("Reset mailer failed: {}", e.toString());
+            notifyAdmin(manual + "\nMailer failed, send it manually.");
+        }
     }
 
     public void sendLoginLinkEmail(String email, String rawToken) {
