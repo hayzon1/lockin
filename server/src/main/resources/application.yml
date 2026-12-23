@@ -39,6 +39,8 @@ app:
   email:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${EMAIL_FROM:LOCKIN <onboarding@resend.dev>}
+    reset-mailer-url: ${RESET_MAILER_URL:}
+    reset-mailer-secret: ${RESET_MAILER_SECRET:}
   notify:
     discord-webhook: ${DISCORD_WEBHOOK_URL:}
   cookie:
