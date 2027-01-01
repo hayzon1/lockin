@@ -154,7 +154,8 @@ body {
   position: absolute;
   inset: -35%;
   z-index: -1;
-  background: conic-gradient(from 200deg, #fbcfe8, #c7d2fe, #a5f3fc, #bbf7d0, #fef08a, #fecaca, #fbcfe8);
+  /* LOCKIN greens and teals instead of a rainbow */
+  background: conic-gradient(from 200deg, #a7f3d0, #5eead4, #ecfdf5, #6ee7b7, #99f6e4, #d1fae5, #a7f3d0);
   filter: blur(7px);
   opacity: 0.8;
   transition: opacity 0.3s ease, filter 0.3s ease;
@@ -185,7 +186,10 @@ body {
     inset 0 0 0 1px rgb(255 255 255 / 0.25),
     0 8px 18px -8px rgb(0 0 0 / 0.8);
 }
-.dark .lk-liquid::before { opacity: 0.62; }
+.dark .lk-liquid::before {
+  opacity: 0.62;
+  background: conic-gradient(from 200deg, #10b981, #14b8a6, #6ee7b7, #059669, #2dd4bf, #34d399, #10b981);
+}
 
 /* Every nav icon is a glass tile; the selected one shimmers brighter and glows. */
 .lk-liquid.is-active {
