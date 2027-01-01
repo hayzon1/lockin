@@ -11,6 +11,7 @@ import StreakBeat from '../components/landing/StreakBeat';
 import ProofBeat from '../components/landing/ProofBeat';
 import StepsBeat from '../components/landing/StepsBeat';
 import TooTuffBadge from '../components/TooTuffBadge';
+import FestiveBackdrop from '../components/festive/FestiveBackdrop';
 
 interface LandingPageProps {
   onLogin: () => void;
@@ -22,7 +23,8 @@ export default function LandingPage({ onLogin, onGetStarted }: LandingPageProps)
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="isolate min-h-screen bg-zinc-50 text-zinc-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+      <FestiveBackdrop />
       <LandingHeader onLogin={onLogin} />
       <AutoPlay />
       <motion.div

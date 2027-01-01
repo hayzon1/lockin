@@ -86,7 +86,7 @@ function inkReveal(apply: () => void) {
             inkShape(x, y, far * 1.25, drift(1.2), 0.08),
           ],
         },
-        { duration: 800, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+        { duration: 1600, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', pseudoElement: '::view-transition-new(root)' }
       );
     })
     .catch(() => {

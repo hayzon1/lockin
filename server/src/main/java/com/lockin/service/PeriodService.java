@@ -64,7 +64,8 @@ public class PeriodService {
             }
             // Finishing is not deleting: every tick, streak and story of the old period stays.
             previous.setStatus(PeriodStatus.COMPLETED);
-            periodRepository.save(previous);
+            // Flush now so the old run is no longer ACTIVE before the new one is inserted.
+            periodRepository.saveAndFlush(previous);
         }
 
         UserEntity user = userRepository.findById(userId)

@@ -31,6 +31,23 @@ export function readFlag(key: string): boolean {
   }
 }
 
+// Same as readFlag/setFlag, but forgotten when the app or tab is closed.
+export function readSessionFlag(key: string): boolean {
+  try {
+    return sessionStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setSessionFlag(key: string): void {
+  try {
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // storage can be unavailable, festive extras are optional
+  }
+}
+
 export function setFlag(key: string): void {
   try {
     localStorage.setItem(key, '1');
