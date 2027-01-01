@@ -123,15 +123,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
                       : 'border border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/[0.04]'
                   }`}
                 >
-                  {isActive ? (
-                    <span className="lk-liquid w-8 h-8 -my-0.5">
-                      <Icon className="w-[18px] h-[18px]" />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center justify-center w-7 h-7 shrink-0">
-                      <Icon className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
-                    </span>
-                  )}
+                  <span className={`lk-liquid w-8 h-8 -my-0.5 ${isActive ? 'is-active' : ''}`}>
+                    <Icon className="w-[18px] h-[18px]" />
+                  </span>
                   <span>{item.label}</span>
                 </button>
               );
@@ -224,15 +218,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
                       : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                   }`}
                 >
-                  {isActive ? (
-                    <span className="lk-liquid w-10 h-10">
-                      <Icon className="w-5 h-5" />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center justify-center w-10 h-10">
-                      <Icon className="w-5 h-5" />
-                    </span>
-                  )}
+                  <span className={`lk-liquid w-10 h-10 ${isActive ? 'is-active' : ''}`}>
+                    <Icon className="w-5 h-5" />
+                  </span>
                   <span>{item.label}</span>
                 </button>
               );
@@ -257,15 +245,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
               }`}
             >
-              {isActive ? (
-                <span className="lk-liquid w-9 h-7">
-                  <Icon className="w-[18px] h-[18px]" />
-                </span>
-              ) : (
-                <span className="inline-flex items-center justify-center w-9 h-7">
-                  <Icon className="w-5 h-5 shrink-0" />
-                </span>
-              )}
+              <span className={`lk-liquid w-9 h-7 ${isActive ? 'is-active' : ''}`}>
+                <Icon className="w-[18px] h-[18px]" />
+              </span>
               <span className="whitespace-nowrap leading-tight">{item.label}</span>
             </button>
           );
@@ -278,15 +260,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
               : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
           }`}
         >
-          {moreOpen || moreItems.some((i) => i.id === currentTab) ? (
-            <span className="lk-liquid w-9 h-7">
-              <MoreHorizontal className="w-[18px] h-[18px]" />
-            </span>
-          ) : (
-            <span className="inline-flex items-center justify-center w-9 h-7">
-              <MoreHorizontal className="w-5 h-5 shrink-0" />
-            </span>
-          )}
+          <span className={`lk-liquid w-9 h-7 ${moreOpen || moreItems.some((i) => i.id === currentTab) ? 'is-active' : ''}`}>
+            <MoreHorizontal className="w-[18px] h-[18px]" />
+          </span>
           <span className="whitespace-nowrap leading-tight">More</span>
         </button>
       </nav>
