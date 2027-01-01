@@ -5,12 +5,16 @@ import type { DailyChecklist, DailyChecklistItem } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import TodaysLessons from '../components/learning/TodaysLessons';
 import StoryNudge from '../components/story/StoryNudge';
-import confetti from 'canvas-confetti';
+import CheckLock from '../components/luxe/CheckLock';
+import Sweep from '../components/luxe/Sweep';
+import CompletionBloom from '../components/luxe/CompletionBloom';
+import Rituals, { EveningNudge } from '../components/luxe/Rituals';
+import { useAuth } from '../context/AuthContext';
+import { haptic, jewelFor } from '../components/luxe/jewel';
 import {
   CheckCircle2,
   Circle,
   Plus,
-  Flame,
   TrendingUp,
   Award,
   CalendarDays,
@@ -39,6 +43,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
   const [chartMode, setChartMode] = useState<'count' | 'percentage'>('percentage');
+  const [bloom, setBloom] = useState(false);
+  const { user } = useAuth();
   const [twoMinMode, setTwoMinMode] = useState(false);
   const [newHabitName, setNewHabitName] = useState('');
   const [isAddingHabit, setIsAddingHabit] = useState(false);
@@ -166,12 +172,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
         updatedChecklist.completionPercentage === 100 &&
         updatedChecklist.eligibleCount > 0
       ) {
-        confetti({
-          particleCount: 50,
-          spread: 60,
-          origin: { y: 0.8 },
-          colors: ['#10b981', '#34d399', '#6ee7b7'],
-        });
+        setBloom(true);
       }
     },
     onSettled: syncAfterToggle,
@@ -205,6 +206,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     if (isCompleted) {
       uncheckMutation.mutate({ habitId, date: checklist.date });
     } else {
+      haptic();
       checkMutation.mutate({ habitId, date: checklist.date });
     }
   };
@@ -214,6 +216,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     if (isTicked) {
       uncheckMutation.mutate({ habitId, date: checklist.date, slot });
     } else {
+      haptic();
       checkMutation.mutate({ habitId, date: checklist.date, slot });
     }
   };
@@ -463,6 +466,23 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
         doneCount={(checklist?.completedCount ?? 0) + todayTodos.filter((t) => t.completed).length}
       />
 
+      {bloom && <CompletionBloom onDone={() => setBloom(false)} />}
+      {checklist && growthData && (
+        <Rituals
+          name={user?.fullName?.trim().split(/\s+/)[0] ?? ''}
+          todayIso={todayIso}
+          dayNumber={Math.min(activePeriod.totalDays, Math.max(1, activePeriod.daysElapsed))}
+          totalDays={activePeriod.totalDays}
+          periodId={activePeriod.id}
+          eligible={checklist.eligibleCount}
+          completed={checklist.completedCount}
+          tomorrowHabits={checklist.habits.length}
+          tomorrowTasks={tomorrowTodosCount}
+          fullDays={growthData.filter((g) => !g.future && g.eligibleCount > 0 && g.completionPercentage === 100).length}
+        />
+      )}
+      <EveningNudge eligible={checklist?.eligibleCount ?? 0} completed={checklist?.completedCount ?? 0} />
+
       {/* Main Grid: Checklist & Quick Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Daily Checklist */}
@@ -488,7 +508,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <button
                     type="button"
                     onClick={() => setTwoMinMode(!twoMinMode)}
-                    title="Low-energy day? Switch to 2-Minute Fallback mode to show up and protect your streak."
+                    title="Low-energy day? Switch to 2-Minute Fallback mode to still show up."
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
                       twoMinMode
                         ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
@@ -529,18 +549,23 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   item.targetCount > 1 ? (
                     <div
                       key={item.habitId}
-                      className={`w-full p-3.5 rounded-xl border transition-all ${
+                      className={`relative overflow-hidden w-full p-3.5 rounded-xl border transition-all ${
                         item.completed
                           ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-500/30'
                           : 'bg-zinc-50 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-800/80'
                       }`}
                     >
+                      <Sweep on={item.completed} />
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`text-sm font-medium ${
+                          className={`flex items-center gap-2 text-sm font-medium ${
                             item.completed ? 'text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'
                           }`}
                         >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: jewelFor(item.habitId).hex, boxShadow: `0 0 8px ${jewelFor(item.habitId).hex}` }}
+                          />
                           {item.name}
                         </span>
                         <span className="flex items-center gap-2 shrink-0">
@@ -594,18 +619,15 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <button
                     type="button"
                     onClick={() => handleToggleHabit(item.habitId, item.completed)}
-                    className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`relative overflow-hidden w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       item.completed
                         ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-500/30 text-zinc-700 dark:text-zinc-200'
                         : 'bg-zinc-50 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-800 dark:text-zinc-300'
                     }`}
                   >
+                    <Sweep on={item.completed} />
                     <div className="flex items-center gap-3.5 min-w-0">
-                      {item.completed ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      ) : (
-                        <Circle className="w-5 h-5 text-zinc-400 dark:text-zinc-600 hover:text-zinc-600 dark:hover:text-zinc-400 shrink-0" />
-                      )}
+                      <CheckLock done={item.completed} color={jewelFor(item.habitId).hex} />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
@@ -760,23 +782,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
               Period Performance
             </h3>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-3.5">
-                <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs mb-1">
-                  <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                  <span>Streak</span>
-                </div>
-                <div className="text-2xl font-bold text-zinc-900 dark:text-white">
-                  {overview?.currentStreak ?? 0}
-                  <span className="text-xs text-zinc-500 ml-1 font-normal">
-                    {overview?.currentStreak === 1 ? 'day' : 'days'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-zinc-500 mt-0.5">
-                  Longest: {overview?.longestStreak ?? 0} {overview?.longestStreak === 1 ? 'day' : 'days'}
-                </p>
-              </div>
-
+            <div className="grid grid-cols-1 gap-3">
               <div className="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-3.5">
                 <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs mb-1">
                   <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />

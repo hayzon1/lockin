@@ -44,7 +44,9 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     const message = error.response?.data?.error || error.response?.data?.message || error.message || 'An unexpected error occurred';
-    return Promise.reject(new Error(message));
+    const err = new Error(message) as Error & { status?: number };
+    err.status = error.response?.status;
+    return Promise.reject(err);
   }
 );
 
@@ -509,4 +511,88 @@ export async function saveReminder(body: ReminderSaveBody): Promise<ReminderSett
 
 export async function sendTestPush(): Promise<void> {
   await api.post('/push/test');
+}
+
+// Quit habits (PIN-locked). Habit calls need the vault token from unlock.
+export interface QuitStatus {
+  hasPin: boolean;
+  lockedUntil: string | null;
+}
+
+export interface QuitUnlock {
+  token: string;
+  expiresAt: string;
+}
+
+export interface QuitSlip {
+  id: string;
+  date: string;
+  note: string | null;
+}
+
+export interface QuitHabit {
+  id: string;
+  name: string;
+  why: string | null;
+  startedOn: string;
+  cleanSince: string;
+  daysClean: number;
+  longestRun: number;
+  totalSlips: number;
+  slippedToday: boolean;
+  nextMilestone: number | null;
+  recentSlips: QuitSlip[];
+}
+
+const vault = (token: string) => ({ headers: { 'X-Vault-Token': token } });
+
+export async function getQuitStatus(): Promise<QuitStatus> {
+  const { data } = await api.get<ApiResponse<QuitStatus>>('/quit/status');
+  return data.data;
+}
+
+export async function setQuitPin(pin: string): Promise<QuitUnlock> {
+  const { data } = await api.post<ApiResponse<QuitUnlock>>('/quit/pin', { pin });
+  return data.data;
+}
+
+export async function unlockQuit(pin: string): Promise<QuitUnlock> {
+  const { data } = await api.post<ApiResponse<QuitUnlock>>('/quit/unlock', { pin });
+  return data.data;
+}
+
+export async function resetQuitPin(password: string, newPin: string): Promise<QuitUnlock> {
+  const { data } = await api.post<ApiResponse<QuitUnlock>>('/quit/pin/reset', { password, newPin });
+  return data.data;
+}
+
+export async function getQuitHabits(token: string, today: string): Promise<QuitHabit[]> {
+  const { data } = await api.get<ApiResponse<QuitHabit[]>>('/quit/habits', { ...vault(token), params: { today } });
+  return data.data;
+}
+
+export async function createQuitHabit(
+  token: string,
+  req: { name: string; why?: string; startedOn?: string }
+): Promise<QuitHabit> {
+  const { data } = await api.post<ApiResponse<QuitHabit>>('/quit/habits', req, vault(token));
+  return data.data;
+}
+
+export async function archiveQuitHabit(token: string, habitId: string): Promise<void> {
+  await api.delete(`/quit/habits/${habitId}`, vault(token));
+}
+
+export async function logQuitSlip(
+  token: string,
+  habitId: string,
+  req: { date: string; note?: string; today: string }
+): Promise<QuitHabit> {
+  const { data } = await api.post<ApiResponse<QuitHabit>>(`/quit/habits/${habitId}/slips`, req, vault(token));
+  return data.data;
+}
+
+export async function deleteQuitSlip(token: string, slipId: string, today: string): Promise<QuitHabit> {
+  const { data } = await api.delete<ApiResponse<QuitHabit>>(`/quit/slips/${slipId}`, { ...vault(token), params: { today } });
+  return data.data;
 }

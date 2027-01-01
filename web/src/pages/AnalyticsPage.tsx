@@ -109,7 +109,7 @@ export default function AnalyticsPage() {
       {overview && (
         <>
           {/* Key Metric Highlights */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Completion Rate */}
             <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/50 shadow-sm dark:shadow-none backdrop-blur-sm">
               <div className="flex items-center justify-between mb-3">
@@ -123,23 +123,6 @@ export default function AnalyticsPage() {
               </div>
               <p className="text-[11px] text-zinc-500 mt-1">
                 {overview.actualCompletedEntries} / {overview.totalPossibleCompletions} eligible marks
-              </p>
-            </div>
-
-            {/* Current Streak */}
-            <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/50 shadow-sm dark:shadow-none backdrop-blur-sm">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Current Streak</span>
-                <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-              </div>
-              <div className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight">
-                {overview.currentStreak}{' '}
-                <span className="text-sm font-normal text-zinc-500 dark:text-zinc-400">
-                  {overview.currentStreak === 1 ? 'day' : 'days'}
-                </span>
-              </div>
-              <p className="text-[11px] text-zinc-500 mt-1">
-                Longest: {overview.longestStreak} {overview.longestStreak === 1 ? 'day' : 'days'}
               </p>
             </div>
 

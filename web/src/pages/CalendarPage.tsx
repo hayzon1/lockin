@@ -67,6 +67,11 @@ export default function CalendarPage() {
     }
   };
 
+  const todayIso = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
   const getIntensityColor = (intensity: number, inPeriod: boolean, isFuture: boolean) => {
     if (!inPeriod) return 'bg-zinc-100/70 dark:bg-zinc-950/30 border-zinc-200/70 dark:border-zinc-900/40 text-zinc-400 dark:text-zinc-700';
     if (isFuture) return 'bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800/80 text-zinc-400 dark:text-zinc-500';
@@ -96,9 +101,9 @@ export default function CalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Calendar Heatmap</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Jewel Grid</h2>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Visual consistency matrix and historical drilldown.
+            Deeper colour, stronger day. Today glows gold. Tap a day to see it.
           </p>
         </div>
 
@@ -152,7 +157,9 @@ export default function CalendarPage() {
                     onClick={() => setSelectedDate(day.date)}
                     className={`aspect-square p-1 sm:p-2 rounded-lg sm:rounded-xl border flex flex-col justify-between transition-all cursor-pointer overflow-hidden ${
                       getIntensityColor(day.intensity, day.inPeriod, day.future)
-                    } ${isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 sm:ring-offset-2 ring-offset-white dark:ring-offset-zinc-950 scale-105 z-10' : ''}`}
+                    } ${day.inPeriod && !day.future && day.intensity > 0 ? 'lk-gem' : ''} ${
+                      day.inPeriod && !day.future && day.intensity === 4 ? 'lk-gem-4' : ''
+                    } ${day.date === todayIso ? 'lk-today' : ''} ${isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 sm:ring-offset-2 ring-offset-white dark:ring-offset-zinc-950 scale-105 z-10' : ''}`}
                   >
                     <span className="text-[11px] sm:text-xs font-semibold leading-none">{day.dayOfMonth}</span>
                     {day.inPeriod && !day.future && (

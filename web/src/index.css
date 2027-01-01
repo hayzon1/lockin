@@ -16,6 +16,593 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+/* New Year festive extras (components/festive). Calm versions for reduced motion. */
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes ny-shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes ny-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.ny-gold-text {
+  background: linear-gradient(90deg, #f59e0b, #fde68a, #fbbf24, #fff7d6, #f59e0b);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ny-shimmer 4s linear infinite;
+}
+.ny-bulb { animation: ny-twinkle 1.8s ease-in-out infinite; }
+.ny-star { animation: ny-twinkle 2.4s ease-in-out infinite; }
+.ny-pop { animation: ny-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ny-gold-text, .ny-bulb, .ny-star, .ny-pop { animation: none; }
+}
+
+/* ------------------------------------------------------------------
+   Lifted look: soft glow behind the app, frosted glass panels and
+   layered shadows. Scoped to .lk-app (app shell and sign-in page) so
+   the landing page keeps its own design. Colours stay the same.
+   ------------------------------------------------------------------ */
+/* Ambient glow that follows the time of day: dawn gold, day mint, night deep green.
+   AppLayout sets data-daypart on the app root. */
+.lk-app { --glow-a: 16 185 129; --glow-b: 45 212 191; --glow-c: 110 231 183; }
+.lk-app[data-daypart='dawn'] { --glow-a: 245 190 90; --glow-b: 253 224 150; --glow-c: 16 185 129; }
+.lk-app[data-daypart='day'] { --glow-a: 16 185 129; --glow-b: 45 212 191; --glow-c: 134 239 172; }
+.lk-app[data-daypart='night'] { --glow-a: 5 150 105; --glow-b: 13 148 136; --glow-c: 6 78 59; }
+.lk-aurora {
+  position: fixed;
+  inset: -60px 0;
+  z-index: -20;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 32rem at -5% -10%, rgb(var(--glow-a) / 0.16), transparent 60%),
+    radial-gradient(36rem 28rem at 105% 15%, rgb(var(--glow-b) / 0.12), transparent 60%),
+    radial-gradient(48rem 34rem at 55% 115%, rgb(var(--glow-c) / 0.10), transparent 60%);
+  transition: background 2s ease;
+}
+.dark .lk-aurora {
+  background:
+    radial-gradient(46rem 34rem at -5% -10%, rgb(var(--glow-a) / 0.28), transparent 62%),
+    radial-gradient(40rem 30rem at 105% 10%, rgb(var(--glow-b) / 0.18), transparent 62%),
+    radial-gradient(34rem 26rem at 45% 45%, rgb(var(--glow-a) / 0.06), transparent 65%),
+    radial-gradient(52rem 36rem at 60% 115%, rgb(var(--glow-c) / 0.20), transparent 62%);
+}
+/* The glow drifts slower than the page as you scroll (where the browser supports it). */
+@supports (animation-timeline: scroll()) {
+  @keyframes lk-parallax { to { transform: translateY(-50px); } }
+  .lk-aurora { animation: lk-parallax linear both; animation-timeline: scroll(root); }
+}
+
+/* Film grain, so the background feels like premium paper rather than flat digital. */
+.lk-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+.dark .lk-grain { opacity: 0.07; }
+
+/* Main panels and cards: floating liquid glass. Clear frosted body, a glossy
+   sheen across the top, a faint green tint and a deep soft shadow underneath. */
+@keyframes lk-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+.lk-app :is(.rounded-2xl, .rounded-3xl).bg-white {
+  background-color: rgb(255 255 255 / 0.5);
+  background-image:
+    linear-gradient(90deg, transparent 8%, rgb(212 176 114 / 0.7) 50%, transparent 92%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 38%),
+    radial-gradient(120% 90% at 0% 0%, rgb(16 185 129 / 0.07), transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, rgb(20 184 166 / 0.06), transparent 60%);
+  background-size: 100% 1px, auto, auto, auto;
+  background-position: top center, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+  border-color: rgb(230 204 154 / 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 2px 4px rgb(15 23 42 / 0.04),
+    0 18px 40px -16px rgb(15 23 42 / 0.22),
+    0 30px 60px -30px rgb(16 185 129 / 0.18);
+  transition: box-shadow 0.3s ease;
+}
+.dark .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white {
+  background-color: rgb(24 24 27 / 0.32);
+  background-image:
+    linear-gradient(90deg, transparent 8%, rgb(214 180 120 / 0.55) 50%, transparent 92%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0) 35%),
+    radial-gradient(120% 90% at 0% 0%, rgb(16 185 129 / 0.10), transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, rgb(20 184 166 / 0.07), transparent 60%);
+  border-color: rgb(214 180 120 / 0.16);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 0 0 1px rgb(255 255 255 / 0.03),
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 24px 50px -20px rgb(0 0 0 / 0.8),
+    0 30px 70px -34px rgb(16 185 129 / 0.25);
+}
+.lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    0 4px 8px rgb(15 23 42 / 0.05),
+    0 26px 50px -18px rgb(15 23 42 / 0.28),
+    0 36px 70px -30px rgb(16 185 129 / 0.25);
+}
+.dark .lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 4px 8px rgb(0 0 0 / 0.35),
+    0 30px 60px -20px rgb(0 0 0 / 0.85),
+    0 36px 80px -30px rgb(16 185 129 / 0.32);
+}
+/* A slow bob so the cards feel like they float. Skipped for cards that are
+   showing a pop-up, because moving a card would shift a pop-up inside it. */
+.lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white:not(.absolute):not(.fixed):not(:has(.fixed, [role='dialog'])) {
+  animation: lk-float 7s ease-in-out infinite;
+}
+.lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white:nth-child(2n) { animation-delay: -2.3s; }
+.lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white:nth-child(3n) { animation-delay: -4.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-app main :is(.rounded-2xl, .rounded-3xl).bg-white { animation: none !important; }
+}
+
+/* Tiles, inputs and wells inside panels */
+.lk-app .rounded-xl.bg-zinc-50 {
+  background-color: rgb(255 255 255 / 0.55);
+  border-color: rgb(228 228 231 / 0.7);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(15 23 42 / 0.03);
+}
+.dark .lk-app .rounded-xl.bg-zinc-50 {
+  background-color: rgb(9 9 11 / 0.38);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+/* Primary buttons get a soft green glow */
+.lk-app button.bg-emerald-600,
+.lk-app button.bg-emerald-500 {
+  box-shadow: 0 10px 24px -10px rgb(16 185 129 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.lk-app button.bg-emerald-600:hover,
+.lk-app button.bg-emerald-500:hover {
+  box-shadow: 0 14px 30px -10px rgb(16 185 129 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white { background-color: rgb(255 255 255 / 0.92); }
+  .dark .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white { background-color: rgb(24 24 27 / 0.9); }
+}
+
+/* Theme switch: the new theme spreads over the old one like ink (see ThemeContext). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* Liquid glass tile behind the selected nav icon: frosted, iridescent, glossy. */
+@keyframes lk-iris { to { transform: rotate(360deg); } }
+.lk-liquid {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12));
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.95),
+    inset 0 -3px 6px rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    0 8px 16px -8px rgb(15 23 42 / 0.45),
+    0 2px 4px -1px rgb(15 23 42 / 0.15);
+}
+.lk-liquid::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  z-index: -1;
+  /* LOCKIN greens and teals instead of a rainbow */
+  background: conic-gradient(from 200deg, #a7f3d0, #5eead4, #ecfdf5, #6ee7b7, #99f6e4, #d1fae5, #a7f3d0);
+  filter: blur(7px);
+  opacity: 0.8;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+.lk-liquid::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 4%;
+  height: 46%;
+  z-index: 0;
+  border-radius: 9px 9px 50% 50% / 9px 9px 35% 35%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0));
+  opacity: 0.65;
+}
+.lk-liquid > svg {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.45)) drop-shadow(0 0 4px rgb(15 23 42 / 0.15));
+}
+.dark .lk-liquid {
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.7),
+    inset 0 -3px 6px rgb(255 255 255 / 0.18),
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 8px 18px -8px rgb(0 0 0 / 0.8);
+}
+.dark .lk-liquid::before {
+  opacity: 0.62;
+  background: conic-gradient(from 200deg, #10b981, #14b8a6, #6ee7b7, #059669, #2dd4bf, #34d399, #10b981);
+}
+
+/* Every nav icon is a glass tile; the selected one shimmers brighter and glows. */
+.lk-liquid.is-active {
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.95),
+    inset 0 -3px 6px rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.5),
+    0 0 0 1.5px rgb(212 176 114 / 0.75),
+    0 8px 20px -6px rgb(16 185 129 / 0.45);
+  transform: scale(1.06);
+}
+.lk-liquid.is-active::before {
+  opacity: 0.95;
+  filter: blur(7px) saturate(1.2);
+  animation: lk-iris 9s linear infinite;
+}
+.dark .lk-liquid.is-active::before { opacity: 0.85; }
+button:hover > .lk-liquid:not(.is-active)::before { opacity: 0.95; }
+.lk-liquid { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-liquid::before { animation: none; }
+}
+
+/* ------------------------------------------------------------------
+   Luxury type. Display serif for page titles and big numbers (light,
+   tabular, like a watch face), mono uppercase micro-labels with wide
+   letter spacing, Inter for everything else.
+   ------------------------------------------------------------------ */
+.lk-app main :is(h1, h2) {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.lk-app main h1 { font-size: 2.5rem; }
+.lk-app main h2.text-2xl, .lk-app main h2.text-xl { font-size: 2.1rem; }
+.lk-app main :is(.text-3xl, .text-4xl, .text-5xl, .text-6xl, .text-7xl) {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.lk-app main .text-5xl { font-size: 4rem; line-height: 0.95; }
+.lk-app main .text-3xl { font-size: 2.35rem; }
+.lk-app main :is(.text-2xl, .text-xl, .text-lg).font-bold,
+.lk-app main :is(.text-2xl, .text-xl, .text-lg).font-extrabold {
+  font-variant-numeric: tabular-nums;
+}
+.lk-app :is(.uppercase.tracking-wider, .uppercase.tracking-widest, .uppercase.tracking-wide) {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  font-weight: 500;
+}
+
+/* Page change: fade in, rise 8px, blur clears. Heavy easing, no bounce. */
+@keyframes lk-page {
+  from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+/* 'backwards' so nothing is left applied after it ends: a leftover transform would
+   trap fixed pop-ups inside the page area. */
+.lk-page { animation: lk-page 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+
+/* Champagne hairline divider */
+.lk-app .lk-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(212 176 114 / 0.6), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-page { animation: none; }
+  .lk-aurora { animation: none !important; }
+}
+
+/* ------------------------------------------------------------------
+   Phase 2 moments: check-in lock, light sweep, day complete bloom,
+   jewel grid. Heavy easing throughout, nothing bounces.
+   ------------------------------------------------------------------ */
+.lk-lock { display: inline-flex; flex-shrink: 0; color: rgb(161 161 170); }
+.lk-lock-track { stroke: rgb(161 161 170 / 0.35); }
+.lk-lock-ring { stroke: var(--jewel); transition: stroke-dashoffset 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.lk-lock-shackle {
+  stroke: currentColor;
+  transform: translateY(-1.8px);
+  transition: transform 0.18s cubic-bezier(0.7, 0, 0.9, 0.4) 0s, stroke 0.3s ease;
+}
+.lk-lock-body { fill: rgb(161 161 170 / 0.55); transition: fill 0.3s ease 0.45s; }
+.lk-lock.is-done { color: var(--jewel); }
+.lk-lock.is-done .lk-lock-shackle {
+  transform: translateY(0);
+  transition: transform 0.16s cubic-bezier(0.7, 0, 0.9, 0.4) 0.55s, stroke 0.3s ease 0.45s;
+}
+.lk-lock.is-done .lk-lock-body { fill: var(--jewel); }
+
+@keyframes lk-sweep { to { transform: translateX(120%); } }
+.lk-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / 0.55) 50%, transparent 75%);
+  animation: lk-sweep 0.95s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards;
+}
+.dark .lk-sweep { background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / 0.14) 50%, transparent 75%); }
+
+@keyframes lk-bloom-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lk-bloom-glow {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes lk-bloom-text {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.lk-bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  background: rgb(9 9 11 / 0.62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: lk-bloom-in 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+  transition: opacity 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  cursor: pointer;
+}
+.lk-bloom.is-leaving { opacity: 0; }
+.lk-bloom-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(120vw, 60rem);
+  height: min(120vw, 60rem);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(110 231 183 / 0.45), rgb(16 185 129 / 0.18) 45%, transparent 72%);
+  animation: lk-bloom-glow 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  pointer-events: none;
+}
+.lk-bloom-text { position: relative; max-width: 32rem; animation: lk-bloom-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s both; }
+
+/* Jewel grid: cells look like cut gems, the strongest days glow, today pulses gold. */
+.lk-gem {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 45%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -2px 5px rgb(0 0 0 / 0.12);
+}
+.lk-gem-4 { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 5px rgb(0 0 0 / 0.15), 0 0 16px -3px rgb(16 185 129 / 0.7); }
+@keyframes lk-today {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(212 176 114 / 0.55); }
+  50% { box-shadow: 0 0 0 5px rgb(212 176 114 / 0); }
+}
+.lk-today { outline: 1.5px solid rgb(212 176 114 / 0.8); outline-offset: -1.5px; animation: lk-today 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-lock-ring, .lk-lock-shackle, .lk-lock-body { transition: none !important; }
+  .lk-sweep { display: none; }
+  .lk-bloom, .lk-bloom-glow, .lk-bloom-text, .lk-today { animation: none; }
+}
+
+/* Phase 3 rituals: morning open, night close, milestone certificate. */
+@keyframes lk-ritual-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lk-ritual-card {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.lk-ritual {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background:
+    radial-gradient(60rem 40rem at 50% 30%, rgb(16 185 129 / 0.16), transparent 60%),
+    rgb(9 9 11 / 0.78);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: lk-ritual-in 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  transition: opacity 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.lk-ritual.is-leaving { opacity: 0; }
+.lk-ritual-card {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 1.75rem;
+  padding: 2rem 1.75rem;
+  color: #e4e4e7;
+  background:
+    linear-gradient(90deg, transparent 8%, rgb(214 180 120 / 0.7) 50%, transparent 92%) top center / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 40%),
+    rgb(18 18 21 / 0.82);
+  border: 1px solid rgb(214 180 120 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 40px 80px -30px rgb(0 0 0 / 0.9), 0 30px 80px -40px rgb(16 185 129 / 0.4);
+  animation: lk-ritual-card 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+.lk-ritual-label {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: rgb(230 204 154 / 0.9);
+}
+.lk-ritual-btn {
+  border-radius: 0.9rem;
+  padding: 0.8rem 1.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #052e1c;
+  background: linear-gradient(180deg, #34d399, #10b981);
+  box-shadow: 0 12px 28px -12px rgb(16 185 129 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  cursor: pointer;
+  transition: box-shadow 0.3s ease;
+}
+.lk-ritual-btn:hover { box-shadow: 0 16px 34px -12px rgb(16 185 129 / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.lk-ritual-btn:disabled { opacity: 0.6; }
+@keyframes lk-ritual-dot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.lk-ritual-dot { filter: drop-shadow(0 0 4px #10b981); animation: lk-ritual-dot 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.lk-hairline-dark { height: 1px; background: linear-gradient(90deg, transparent, rgb(212 176 114 / 0.5), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .lk-ritual, .lk-ritual-card, .lk-ritual-dot { animation: none; }
+}
+
+/* LOCKIN Awards stage: spotlights, floor glow, sparkles and a spinning trophy. */
+@keyframes lk-award-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lk-award-beam { 0%, 100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) + 6deg)); } }
+@keyframes lk-award-rise {
+  0% { opacity: 0; transform: translateY(60px) rotateY(-300deg) scale(0.7); filter: blur(8px); }
+  70% { opacity: 1; filter: none; }
+  100% { opacity: 1; transform: translateY(0) rotateY(0) scale(1); }
+}
+@keyframes lk-award-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes lk-award-shine { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(300px); } }
+.lk-trophy-sweep { animation: lk-award-shine 4.5s cubic-bezier(0.65, 0, 0.35, 1) 2.2s infinite; }
+@keyframes lk-award-text { from { opacity: 0; transform: translateY(10px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+.lk-award {
+  position: fixed;
+  inset: 0;
+  z-index: 97;
+  overflow: hidden auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(50rem 30rem at 50% 38%, color-mix(in srgb, var(--tier) 22%, transparent), transparent 65%),
+    radial-gradient(80rem 50rem at 50% 120%, rgb(16 185 129 / 0.16), transparent 60%),
+    linear-gradient(180deg, #05060b, #07110e 60%, #030405);
+  animation: lk-award-in 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+  transition: opacity 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  perspective: 1200px;
+}
+.lk-award.is-leaving { opacity: 0; }
+.lk-award-beam {
+  position: absolute;
+  top: -10%;
+  width: 32vw;
+  height: 120vh;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 245 220 / 0.22), rgb(255 245 220 / 0) 75%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  filter: blur(6px);
+  transform-origin: 50% 0;
+  animation: lk-award-beam 7s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+.lk-award-beam-l { left: 4%; --a: -24deg; }
+.lk-award-beam-r { right: 4%; --a: 24deg; animation-delay: -3.5s; }
+.lk-award-floor {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 70vw;
+  max-width: 48rem;
+  height: 10rem;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(16 185 129 / 0.3), transparent);
+  filter: blur(10px);
+  pointer-events: none;
+}
+.lk-award-spark {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fde9b8;
+  box-shadow: 0 0 6px #fde9b8;
+  animation: ny-twinkle 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.lk-award-stage { position: relative; width: 100%; max-width: 30rem; text-align: center; color: #e4e4e7; }
+.lk-award-kicker {
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: rgb(230 204 154 / 0.95);
+  animation: lk-award-text 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+}
+.lk-award-trophy {
+  position: relative;
+  width: min(62vw, 15rem);
+  aspect-ratio: 200 / 260;
+  margin: 1.25rem auto 0.75rem;
+  transform-style: preserve-3d;
+  animation: lk-award-rise 1.8s cubic-bezier(0.2, 0.75, 0.2, 1) 0.3s both, lk-award-float 5s ease-in-out 2.2s infinite;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.7)) drop-shadow(0 0 30px color-mix(in srgb, var(--tier) 45%, transparent));
+}
+.lk-award-trophy-inner { width: 100%; height: 100%; }
+.lk-award-tier, .lk-award-date {
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.lk-award-tier { color: color-mix(in srgb, var(--tier) 85%, white); animation: lk-award-text 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 1.6s both; }
+.lk-award-title {
+  margin-top: 0.5rem;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: clamp(2.6rem, 9vw, 3.6rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 30px color-mix(in srgb, var(--tier) 40%, transparent);
+  animation: lk-award-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 1.75s both;
+}
+.lk-award-to { margin-top: 1rem; font-size: 0.875rem; color: #a1a1aa; animation: lk-award-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 1.95s both; }
+.lk-award-name { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 1.6rem; color: #e6cc9a; }
+.lk-award-line { margin-top: 0.25rem; font-size: 0.875rem; color: #a1a1aa; animation: lk-award-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 2.05s both; }
+.lk-award-date { margin-top: 0.75rem; color: #71717a; animation: lk-award-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 2.15s both; }
+.lk-award-actions { margin-top: 1.5rem; display: flex; justify-content: center; gap: 0.5rem; animation: lk-award-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 2.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-award, .lk-award-beam, .lk-award-spark, .lk-award-trophy, .lk-trophy-sweep,
+  .lk-award-kicker, .lk-award-tier, .lk-award-title, .lk-award-to, .lk-award-line, .lk-award-date, .lk-award-actions { animation: none; }
 }
