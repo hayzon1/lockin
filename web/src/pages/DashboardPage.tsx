@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Circle,
   Plus,
-  Flame,
   TrendingUp,
   Award,
   CalendarDays,
@@ -488,7 +487,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   <button
                     type="button"
                     onClick={() => setTwoMinMode(!twoMinMode)}
-                    title="Low-energy day? Switch to 2-Minute Fallback mode to show up and protect your streak."
+                    title="Low-energy day? Switch to 2-Minute Fallback mode to still show up."
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
                       twoMinMode
                         ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
@@ -760,23 +759,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
               Period Performance
             </h3>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-3.5">
-                <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs mb-1">
-                  <Flame className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                  <span>Streak</span>
-                </div>
-                <div className="text-2xl font-bold text-zinc-900 dark:text-white">
-                  {overview?.currentStreak ?? 0}
-                  <span className="text-xs text-zinc-500 ml-1 font-normal">
-                    {overview?.currentStreak === 1 ? 'day' : 'days'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-zinc-500 mt-0.5">
-                  Longest: {overview?.longestStreak ?? 0} {overview?.longestStreak === 1 ? 'day' : 'days'}
-                </p>
-              </div>
-
+            <div className="grid grid-cols-1 gap-3">
               <div className="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-xl p-3.5">
                 <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs mb-1">
                   <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
