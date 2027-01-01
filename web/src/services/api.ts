@@ -2,6 +2,7 @@ import axios from 'axios';
 import {
   AdminStats,
   AdminUserItem,
+  RunAwards,
   ApiResponse,
   CalendarMonth,
   CoachStatus,
@@ -612,4 +613,14 @@ export async function logQuitSlip(
 export async function deleteQuitSlip(token: string, slipId: string, today: string): Promise<QuitHabit> {
   const { data } = await api.delete<ApiResponse<QuitHabit>>(`/quit/slips/${slipId}`, { ...vault(token), params: { today } });
   return data.data;
+}
+
+// LOCKIN Awards: every habit run with its full days and the awards earned.
+export async function getAwards(): Promise<RunAwards[]> {
+  const { data } = await api.get<ApiResponse<RunAwards[]>>('/awards');
+  return data.data;
+}
+
+export async function markAwardsSeen(periodId: string, days: number[]): Promise<void> {
+  await api.post('/awards/seen', { periodId, days });
 }

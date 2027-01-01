@@ -5,9 +5,8 @@ import Award from './Award';
 
 // Daily rituals around the dashboard: a morning open, a night close,
 // LOCKIN Awards for full-day milestones and a calm evening nudge.
-// Each overlay shows once (remembered on this device), and only one at a time.
-
-const MILESTONES = [7, 14, 30, 60, 90];
+// Morning and night show once per day on this device. Awards come from the server,
+// so each one plays once on any device. Only one overlay at a time.
 
 function seen(key: string) {
   try {
@@ -33,10 +32,12 @@ interface RitualProps {
   completed: number;
   tomorrowHabits: number;
   tomorrowTasks: number;
-  fullDays: number;
+  // The newest award in this run not seen yet, once the awards have loaded (undefined while loading).
+  award: { days: number; earnedOn: string } | null | undefined;
+  onAwardShown: () => void;
 }
 
-type Which = { kind: 'morning' } | { kind: 'night' } | { kind: 'milestone'; days: number } | null;
+type Which = { kind: 'morning' } | { kind: 'night' } | { kind: 'milestone'; days: number; earnedOn: string } | null;
 
 export default function Rituals(p: RitualProps) {
   const [which, setWhich] = useState<Which>(null);
@@ -44,11 +45,12 @@ export default function Rituals(p: RitualProps) {
   useEffect(() => {
     // Another walkthrough or award is already on screen: wait for the next visit.
     if (document.querySelector('.lk-ritual, .lk-award')) return;
-    // Milestones first: they are rare and earned.
-    const reached = MILESTONES.filter((m) => p.fullDays >= m && !seen(`lockin:milestone:${p.periodId}:${m}`));
-    if (reached.length) {
-      reached.forEach((m) => markSeen(`lockin:milestone:${p.periodId}:${m}`));
-      setWhich({ kind: 'milestone', days: reached[reached.length - 1] });
+    // Wait for the awards, so an award isn't skipped for a morning or night screen.
+    if (p.award === undefined) return;
+    // Awards first: they are rare and earned.
+    if (p.award) {
+      p.onAwardShown();
+      setWhich({ kind: 'milestone', days: p.award.days, earnedOn: p.award.earnedOn });
       return;
     }
     const h = new Date().getHours();
@@ -60,13 +62,13 @@ export default function Rituals(p: RitualProps) {
       setWhich({ kind: 'night' });
     }
     // Run when the numbers that decide it are ready.
-  }, [p.fullDays, p.periodId, p.todayIso]);
+  }, [p.award, p.periodId, p.todayIso]);
 
   if (!which) return null;
   const close = () => setWhich(null);
   if (which.kind === 'morning') return <MorningOpen {...p} onClose={close} />;
   if (which.kind === 'night') return <NightClose {...p} onClose={close} />;
-  return <Award name={p.name} days={which.days} todayIso={p.todayIso} onClose={close} />;
+  return <Award name={p.name} days={which.days} todayIso={which.earnedOn} onClose={close} />;
 }
 
 // children receives `seal`, which closes the overlay with the same soft fade.

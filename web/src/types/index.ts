@@ -146,6 +146,23 @@ export interface CalendarMonth {
   days: CalendarDay[];
 }
 
+export interface AwardItem {
+  days: number; // 7, 14, 30, 60 or 90 full days
+  earnedOn: string; // the day the count was reached
+  seen: boolean;
+}
+
+export interface RunAwards {
+  periodId: string;
+  periodName: string;
+  status: PeriodStatus;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  fullDays: number;
+  awards: AwardItem[];
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data: T;
