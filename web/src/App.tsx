@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import AppLayout from './layouts/AppLayout';
 import AuthPage, { WELCOME_KEY } from './pages/AuthPage';
 import WelcomeTour from './components/onboarding/WelcomeTour';
+import WhatsNewQuit, { markWhatsNewSeen, whatsNewSeen } from './components/onboarding/WhatsNewQuit';
 import InstallGate, { shouldAskToInstall } from './components/onboarding/InstallGate';
 import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
@@ -45,13 +46,20 @@ function MainApp() {
 
   const [showWelcome, setShowWelcome] = useState(false);
   const [installSkipped, setInstallSkipped] = useState(false);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     setAuthMode(null);
-    // Show the welcome page once, right after sign up.
+    // Show the welcome page once, right after sign up. New users meet Quit in the tour,
+    // so only people who joined before it get the "what's new" walkthrough.
     try {
-      if (localStorage.getItem(WELCOME_KEY) === user.email.toLowerCase()) setShowWelcome(true);
+      if (localStorage.getItem(WELCOME_KEY) === user.email.toLowerCase()) {
+        setShowWelcome(true);
+        markWhatsNewSeen(user.id);
+      } else if (!whatsNewSeen(user.id)) {
+        setShowWhatsNew(true);
+      }
     } catch {
       // ignore
     }
@@ -95,6 +103,16 @@ function MainApp() {
   }
 
   return (
+    <>
+    {showWhatsNew && (
+      <WhatsNewQuit
+        onFinish={(openQuit) => {
+          markWhatsNewSeen(user.id);
+          setShowWhatsNew(false);
+          if (openQuit) setCurrentTab('quit');
+        }}
+      />
+    )}
     <AppLayout currentTab={currentTab} setCurrentTab={setCurrentTab}>
       {currentTab === 'dashboard' && (
         <DashboardPage
@@ -113,6 +131,7 @@ function MainApp() {
       {currentTab === 'settings' && <SettingsPage />}
       {currentTab === 'admin' && <AdminPage />}
     </AppLayout>
+    </>
   );
 }
 
