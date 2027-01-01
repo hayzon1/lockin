@@ -26,6 +26,14 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 
+// Dawn, day or night, for the ambient glow behind the app.
+function daypart(): 'dawn' | 'day' | 'night' {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'dawn';
+  if (h >= 10 && h < 18) return 'day';
+  return 'night';
+}
+
 export type TabId = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
 
 interface AppLayoutProps {
@@ -66,10 +74,16 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
   const mainItems = navItems.filter((i) => MAIN_MOBILE.includes(i.id));
   const moreItems = navItems.filter((i) => !MAIN_MOBILE.includes(i.id));
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const [part, setPart] = React.useState(daypart);
+  React.useEffect(() => {
+    const t = window.setInterval(() => setPart(daypart()), 10 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
   return (
-    <div className="lk-app isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
+    <div data-daypart={part} className="lk-app isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
       <div aria-hidden="true" className="lk-aurora" />
+      <div aria-hidden="true" className="lk-grain" />
       {festiveYear && (
         <>
           <FestiveSky />
@@ -133,7 +147,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
           </nav>
         </div>
 
-        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/80">
+        <div className="pt-4 border-t border-champagne-400/30">
           <div className="flex items-center justify-between px-2 py-2 mb-2">
             <div className="truncate mr-2">
               <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">{user?.email}</p>
@@ -189,7 +203,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
 
         <div className="p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto">
           {festiveYear && <NewYearBanner year={festiveYear} nickname={nickname} userKey={userKey} />}
-          {children}
+          <div key={currentTab} className="lk-page">
+            {children}
+          </div>
           <TooTuffBadge className="mt-10 text-center" />
         </div>
       </main>
