@@ -1,4 +1,5 @@
 import { useState, FormEvent } from 'react';
+import CountInput from '../components/CountInput';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import {
@@ -362,16 +363,7 @@ export default function PeriodsPage() {
                           h.removed ? 'line-through opacity-50' : ''
                         }`}
                       />
-                      <input
-                        type="number"
-                        min={1}
-                        max={12}
-                        value={h.times}
-                        disabled={h.removed}
-                        title="Times per day"
-                        onChange={(e) => patchHabit(i, { times: Math.min(12, Math.max(1, Number(e.target.value) || 1)) })}
-                        className="w-12 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-300 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 disabled:opacity-50"
-                      />
+                      <CountInput size="xs" value={h.times} disabled={h.removed} onChange={(n) => patchHabit(i, { times: n })} />
                       <span className="text-[10px] text-zinc-500">x/day</span>
                       <button
                         type="button"

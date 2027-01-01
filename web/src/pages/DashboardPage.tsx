@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CountInput from '../components/CountInput';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { DailyChecklist, DailyChecklistItem } from '../types';
@@ -730,14 +731,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   />
                   <div className="flex gap-2 shrink-0 items-center">
                     <label className="flex items-center gap-1 text-[11px] text-zinc-500">
-                      <input
-                        type="number"
-                        min={1}
-                        max={12}
-                        value={newHabitTimes}
-                        onChange={(e) => setNewHabitTimes(Math.min(12, Math.max(1, Number(e.target.value) || 1)))}
-                        className="w-12 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-lg px-2 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                      />
+                      <CountInput value={newHabitTimes} onChange={setNewHabitTimes} />
                       <span>x/day</span>
                     </label>
                     <button
