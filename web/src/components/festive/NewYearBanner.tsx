@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PartyPopper, X } from 'lucide-react';
 import { celebrate } from './celebrate';
-import { readFlag, setFlag } from './season';
+import { readSessionFlag, setSessionFlag } from './season';
 
 interface Props {
   year: number;
@@ -17,10 +17,11 @@ const STARS = [
   { top: '14%', left: '40%', size: 2, delay: '0.9s' },
 ];
 
-// A dismissible festive card at the top of every page for the New Year week.
+// A festive card at the top of every page for the New Year week. Closing it lasts until the app is reopened.
 export default function NewYearBanner({ year, nickname, userKey }: Props) {
   const key = `lockin:ny:${year}:banner:${userKey}`;
-  const [hidden, setHidden] = useState(() => readFlag(key));
+  // Closing it hides it until the app is next opened, for the whole festive week.
+  const [hidden, setHidden] = useState(() => readSessionFlag(key));
   if (hidden) return null;
 
   return (
@@ -61,7 +62,7 @@ export default function NewYearBanner({ year, nickname, userKey }: Props) {
           <button
             type="button"
             onClick={() => {
-              setFlag(key);
+              setSessionFlag(key);
               setHidden(true);
             }}
             title="Hide"

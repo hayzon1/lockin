@@ -2,12 +2,14 @@
 const COLORS = ['#ef4444', '#22c55e', '#3b82f6', '#facc15', '#fb923c', '#ec4899'];
 const BULBS = 24;
 
-export default function FestiveLights() {
+// `inHeader` draws them inside the phone header, so the header's frosted blur
+// can never sit on top of them (iOS Safari does that to fixed elements).
+export default function FestiveLights({ inHeader = false, className = '' }: { inHeader?: boolean; className?: string }) {
+  const place = inHeader
+    ? 'absolute left-0 right-0 z-10 h-6 top-[env(safe-area-inset-top)]'
+    : 'fixed left-0 right-0 z-[60] h-6 top-[env(safe-area-inset-top)] [transform:translateZ(0)]';
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed left-0 right-0 z-50 h-6 top-[env(safe-area-inset-top)]"
-    >
+    <div aria-hidden="true" className={`pointer-events-none ${place} ${className}`}>
       <svg className="absolute inset-x-0 top-0 w-full h-3" preserveAspectRatio="none" viewBox="0 0 100 6">
         <path
           d={Array.from({ length: BULBS }, (_, i) => {
@@ -31,7 +33,7 @@ export default function FestiveLights() {
                 className="ny-bulb block w-2 h-3 rounded-b-full rounded-t-[40%]"
                 style={{
                   backgroundColor: color,
-                  boxShadow: `0 0 8px 2px ${color}`,
+                  boxShadow: `0 0 3px ${color}, 0 2px 6px -1px ${color}`,
                   animationDelay: `${(i % 3) * 0.6}s`,
                 }}
               />

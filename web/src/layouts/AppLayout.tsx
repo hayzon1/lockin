@@ -87,7 +87,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       {festiveYear && (
         <>
           <FestiveSky />
-          <FestiveLights />
+          <FestiveLights className="hidden md:block" />
           <FestiveFireworks />
           <NewYearGreeting year={festiveYear} nickname={nickname} userKey={userKey} />
         </>
@@ -168,6 +168,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Mobile Header */}
         <header className={`md:hidden flex items-center justify-between px-4 pb-4 ${festiveYear ? 'pt-[calc(env(safe-area-inset-top)+1.75rem)]' : 'pt-[calc(env(safe-area-inset-top)+0.75rem)]'} border-b border-white/70 dark:border-white/[0.06] bg-white/60 dark:bg-zinc-950/50 backdrop-blur-xl shadow-[0_8px_24px_-16px_rgba(15,23,42,0.25)] dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.8)] sticky top-0 z-30`}>
+          {festiveYear && <FestiveLights inHeader />}
           <div className="flex items-center gap-2.5">
             <div className="relative p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
