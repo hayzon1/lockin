@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import CountInput from '../components/CountInput';
+import HabitReminderSheet from '../components/HabitReminderSheet';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { DailyChecklist, DailyChecklistItem } from '../types';
@@ -14,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { haptic, jewelFor } from '../components/luxe/jewel';
 import {
   CheckCircle2,
+  Bell,
   Circle,
   Plus,
   TrendingUp,
@@ -52,6 +54,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const [newHabitTimes, setNewHabitTimes] = useState(1);
   const [salahAdded, setSalahAdded] = useState(false);
   const [editing, setEditing] = useState<DailyChecklistItem | null>(null);
+  const [reminderFor, setReminderFor] = useState<DailyChecklistItem | null>(null);
   const [editForm, setEditForm] = useState({ name: '', description: '', category: '', twoMinuteVersion: '', habitStackCue: '' });
 
   // Active Period
@@ -74,41 +77,6 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     enabled: !!activePeriod?.id,
   });
 
-  // LOCKIN Awards for the active run. Before awards were saved on the server, this device
-  // remembered the ones it had shown; those count as seen and are passed on to the server.
-  const { data: awardRuns } = useQuery({
-    queryKey: ['awards'],
-    queryFn: api.getAwards,
-    enabled: !!activePeriod?.id,
-  });
-  const runAwards = awardRuns?.find((r) => r.periodId === activePeriod?.id);
-  const shownOnThisDevice = (days: number) => {
-    try {
-      return localStorage.getItem(`lockin:milestone:${activePeriod?.id}:${days}`) === '1';
-    } catch {
-      return false;
-    }
-  };
-  const unseenAwards = (runAwards?.awards ?? []).filter((a) => !a.seen);
-  const newAwards = unseenAwards.filter((a) => !shownOnThisDevice(a.days));
-  const pendingAward = useMemo(() => {
-    if (!awardRuns) return undefined;
-    const top = newAwards[newAwards.length - 1];
-    return top ? { days: top.days, earnedOn: top.earnedOn } : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awardRuns, activePeriod?.id]);
-  const markAwardsSeen = () => {
-    if (!activePeriod || unseenAwards.length === 0) return;
-    api
-      .markAwardsSeen(activePeriod.id, unseenAwards.map((a) => a.days))
-      .then(() => queryClient.invalidateQueries({ queryKey: ['awards'] }))
-      .catch(() => {});
-  };
-  useEffect(() => {
-    // Only old device-remembered awards are unseen: tell the server quietly, no show.
-    if (awardRuns && unseenAwards.length > 0 && newAwards.length === 0) markAwardsSeen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awardRuns]);
 
   // Period Overview
   const { data: overview } = useQuery({
@@ -380,6 +348,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
 
   return (
     <div className="space-y-6">
+      {reminderFor && <HabitReminderSheet item={reminderFor} onClose={() => setReminderFor(null)} />}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditing(null)}>
           <form
@@ -521,8 +490,6 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
           completed={checklist.completedCount}
           tomorrowHabits={checklist.habits.length}
           tomorrowTasks={tomorrowTodosCount}
-          award={pendingAward}
-          onAwardShown={markAwardsSeen}
         />
       )}
       <EveningNudge eligible={checklist?.eligibleCount ?? 0} completed={checklist?.completedCount ?? 0} />
@@ -618,6 +585,15 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                               ? 'Done'
                               : `${item.doneSlots.length}/${item.targetCount}`}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => setReminderFor(item)}
+                            aria-label={`Reminders for ${item.name}`}
+                            title="Reminders"
+                            className={`cursor-pointer ${item.reminderMode && item.reminderMode !== 'OFF' ? 'text-emerald-500' : 'text-zinc-400 hover:text-emerald-500'}`}
+                          >
+                            <Bell className="w-3.5 h-3.5" fill={item.reminderMode && item.reminderMode !== 'OFF' ? 'currentColor' : 'none'} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditHabit(item)}
@@ -730,7 +706,16 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </span>
                     )}
                   </button>
-                  <span className="absolute top-1.5 right-2.5 flex gap-2">
+                  <span className="absolute top-1.5 right-2.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReminderFor(item)}
+                      aria-label={`Reminders for ${item.name}`}
+                      title="Reminders"
+                      className={`cursor-pointer ${item.reminderMode && item.reminderMode !== 'OFF' ? 'text-emerald-500' : 'text-zinc-400 hover:text-emerald-500'}`}
+                    >
+                      <Bell className="w-3 h-3" fill={item.reminderMode && item.reminderMode !== 'OFF' ? 'currentColor' : 'none'} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditHabit(item)}

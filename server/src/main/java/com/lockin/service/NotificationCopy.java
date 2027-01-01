@@ -29,6 +29,23 @@ final class NotificationCopy {
         return fullName.trim().split("\\s+")[0];
     }
 
+    /** A reminder for one habit. For habits done several times a day it says how far along you are. */
+    static String[] habitNudge(String habit, int done, int target) {
+        if (target <= 1) {
+            return switch (ThreadLocalRandom.current().nextInt(3)) {
+                case 0 -> pair(habit, "Time for " + habit + ". Two minutes, then tick it.");
+                case 1 -> pair(habit, "Small reminder: " + habit + " is waiting for you.");
+                default -> pair(habit, "E don reach time for " + habit + ". Lock it in.");
+            };
+        }
+        String sofar = done + " of " + target + " so far.";
+        return switch (ThreadLocalRandom.current().nextInt(3)) {
+            case 0 -> pair(habit, sofar + " Time for the next one.");
+            case 1 -> pair(habit, sofar + " Go again, then tick it.");
+            default -> pair(habit, sofar + " No let am slip, do the next one now.");
+        };
+    }
+
     static String[] habitsLeft(String name, int left) {
         String n = plural(left, "habit", "habits");
         return switch (ThreadLocalRandom.current().nextInt(4)) {

@@ -70,6 +70,18 @@ public class ReminderSettingsEntity {
     @Column(name = "task_digest_last_sent")
     private LocalDate taskDigestLastSent;
 
+    // Waking hours: automatic habit reminders are spread between these.
+    @Column(name = "wake_time", nullable = false, length = 5)
+    private String wakeTime = "08:00";
+
+    @Column(name = "sleep_time", nullable = false, length = 5)
+    private String sleepTime = "22:00";
+
+    public String getWakeTime() { return wakeTime; }
+    public void setWakeTime(String wakeTime) { this.wakeTime = wakeTime; }
+    public String getSleepTime() { return sleepTime; }
+    public void setSleepTime(String sleepTime) { this.sleepTime = sleepTime; }
+
     public ReminderSettingsEntity() {}
 
     public ReminderSettingsEntity(UUID userId) { this.userId = userId; }

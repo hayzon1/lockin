@@ -93,11 +93,20 @@ public class PeriodService {
                 copy.setGoal(old.getGoal());
                 copy.setTargetCount(old.getTargetCount());
                 copy.setCheckpointList(old.getCheckpointList());
+                copy.setReminderMode(old.getReminderMode());
+                copy.setReminderTimes(old.getReminderTimes());
                 habits.add(copy);
                 carried.put(old, copy);
             }
         }
-        if (request.getHabitNames() != null && !request.getHabitNames().isEmpty()) {
+        if (request.getHabits() != null && !request.getHabits().isEmpty()) {
+            for (var nh : request.getHabits()) {
+                if (nh == null || nh.name() == null || nh.name().trim().isEmpty()) continue;
+                HabitEntity habit = new HabitEntity(user, period, nh.name().trim(), startDate, order++);
+                if (nh.targetCount() != null) habit.setTargetCount(Math.max(1, Math.min(12, nh.targetCount())));
+                habits.add(habit);
+            }
+        } else if (request.getHabitNames() != null && !request.getHabitNames().isEmpty()) {
             for (String rawName : request.getHabitNames()) {
                 if (rawName != null && !rawName.trim().isEmpty()) {
                     HabitEntity habit = new HabitEntity(user, period, rawName.trim(), startDate, order++);

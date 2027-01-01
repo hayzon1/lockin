@@ -56,6 +56,21 @@ public class HabitEntity {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    /** OFF, AUTO (spread across the waking day) or CUSTOM (reminderTimes). */
+    @Column(name = "reminder_mode", nullable = false, length = 10)
+    private String reminderMode = "OFF";
+
+    /** The user's own reminder times, "07:00,13:00". Used when reminderMode is CUSTOM. */
+    @Column(name = "reminder_times", length = 200)
+    private String reminderTimes;
+
+    @Column(name = "reminder_sent_date")
+    private LocalDate reminderSentDate;
+
+    /** Reminder numbers already handled on reminderSentDate, "0,1". */
+    @Column(name = "reminder_sent", length = 100)
+    private String reminderSent;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -63,6 +78,15 @@ public class HabitEntity {
     private Instant updatedAt;
 
     public HabitEntity() {}
+
+    public String getReminderMode() { return reminderMode; }
+    public void setReminderMode(String reminderMode) { this.reminderMode = reminderMode; }
+    public String getReminderTimes() { return reminderTimes; }
+    public void setReminderTimes(String reminderTimes) { this.reminderTimes = reminderTimes; }
+    public LocalDate getReminderSentDate() { return reminderSentDate; }
+    public void setReminderSentDate(LocalDate reminderSentDate) { this.reminderSentDate = reminderSentDate; }
+    public String getReminderSent() { return reminderSent; }
+    public void setReminderSent(String reminderSent) { this.reminderSent = reminderSent; }
 
     public HabitEntity(UserEntity user, TrackingPeriodEntity period, String name, LocalDate effectiveStartDate, int displayOrder) {
         this.user = user;

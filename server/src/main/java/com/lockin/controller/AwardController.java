@@ -2,7 +2,7 @@ package com.lockin.controller;
 
 import com.lockin.dto.ApiResponse;
 import com.lockin.dto.AwardDtos.MarkSeenRequest;
-import com.lockin.dto.AwardDtos.RunAwardsDto;
+import com.lockin.dto.AwardDtos.RunAwardDto;
 import com.lockin.security.UserPrincipal;
 import com.lockin.service.AwardService;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +21,9 @@ public class AwardController {
         this.awardService = awardService;
     }
 
-    /** Every habit run, newest first, with its full days and the awards earned. */
+    /** Every habit run, newest first, with its trophy and whether it was earned. */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<RunAwardsDto>>> list(@AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<ApiResponse<List<RunAwardDto>>> list(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(awardService.list(principal)));
     }
 
@@ -32,7 +32,7 @@ public class AwardController {
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestBody MarkSeenRequest body
     ) {
-        awardService.markSeen(principal, body.periodId(), body.days());
+        awardService.markSeen(principal, body.periodId());
         return ResponseEntity.ok(ApiResponse.success(null, "Seen"));
     }
 }

@@ -1,8 +1,6 @@
 package com.lockin.service;
 
-import com.lockin.dto.AwardDtos.AwardDto;
-import com.lockin.dto.AwardDtos.RunAwardsDto;
-import com.lockin.dto.GrowthPointDto;
+import com.lockin.dto.AwardDtos.RunAwardDto;
 import com.lockin.entity.AwardViewEntity;
 import com.lockin.entity.TrackingPeriodEntity;
 import com.lockin.exception.AppException;
@@ -19,14 +17,16 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * LOCKIN Awards. A run earns a tier each time its count of full (100%) days reaches
- * 7, 14, 30, 60 or 90. Nothing is stored about earning them: they come straight from
- * the check-ins, so they are always right and show on every device. Only "seen" is stored.
+ * LOCKIN Awards: one trophy per habit run.
+ * The run's length picks the trophy: the longest of 7, 14, 21, 30, 60 and 90 days that fits.
+ * It is earned when the run's last day is over and its overall completion (the same number
+ * Analytics shows) is at least 50%. Nothing about earning is stored; only "seen" is.
  */
 @Service
 public class AwardService {
 
-    public static final List<Integer> TIERS = List.of(7, 14, 30, 60, 90);
+    public static final List<Integer> TIERS = List.of(7, 14, 21, 30, 60, 90);
+    public static final double PASS_MARK = 50.0;
 
     private final TrackingPeriodRepository periodRepository;
     private final AnalyticsService analyticsService;
@@ -39,48 +39,49 @@ public class AwardService {
         this.viewRepository = viewRepository;
     }
 
+    /** The trophy for a run of this many days, or null if it is shorter than 7. */
+    public static Integer tierFor(int totalDays) {
+        Integer tier = null;
+        for (int t : TIERS) if (totalDays >= t) tier = t;
+        return tier;
+    }
+
     @Transactional(readOnly = true)
-    public List<RunAwardsDto> list(UserPrincipal principal) {
+    public List<RunAwardDto> list(UserPrincipal principal) {
         UUID userId = principal.getId();
+        // Keyed by run and trophy, so a run whose length changed gets its new trophy's show.
         Set<String> seen = viewRepository.findByUserId(userId).stream()
                 .map(v -> v.getPeriodId() + ":" + v.getTier())
                 .collect(Collectors.toSet());
+        LocalDate today = LocalDate.now();
 
-        List<RunAwardsDto> runs = new ArrayList<>();
+        List<RunAwardDto> runs = new ArrayList<>();
         for (TrackingPeriodEntity period : periodRepository.findByUserIdOrderByStartDateDesc(userId)) {
-            // Same rule as the dashboard: a past or current day with habits due, all of them done.
-            List<LocalDate> fullDates = analyticsService.getGrowthTrajectory(principal, period.getId()).stream()
-                    .filter(g -> !g.isFuture() && g.getEligibleCount() > 0
-                            && g.getCompletionPercentage() != null && g.getCompletionPercentage() >= 100.0)
-                    .map(GrowthPointDto::getDate)
-                    .sorted()
-                    .toList();
-
-            List<AwardDto> awards = new ArrayList<>();
-            for (int tier : TIERS) {
-                if (fullDates.size() >= tier) {
-                    awards.add(new AwardDto(tier, fullDates.get(tier - 1), seen.contains(period.getId() + ":" + tier)));
-                }
-            }
             int totalDays = (int) ChronoUnit.DAYS.between(period.getStartDate(), period.getEndDate()) + 1;
-            runs.add(new RunAwardsDto(period.getId(), period.getName(), period.getStatus().name(),
-                    period.getStartDate(), period.getEndDate(), totalDays, fullDates.size(), awards));
+            Integer tier = tierFor(totalDays);
+            boolean over = period.getEndDate().isBefore(today);
+            Double score = period.getStartDate().isAfter(today) ? null
+                    : analyticsService.getPeriodOverview(principal, period.getId()).getOverallCompletionPercentage();
+            boolean earned = over && tier != null && score != null && score >= PASS_MARK;
+            int daysLeft = over ? 0 : (int) ChronoUnit.DAYS.between(today, period.getEndDate()) + 1;
+            runs.add(new RunAwardDto(period.getId(), period.getName(), period.getStatus().name(),
+                    period.getStartDate(), period.getEndDate(), totalDays, tier, score, over, earned,
+                    daysLeft, tier != null && seen.contains(period.getId() + ":" + tier)));
         }
         return runs;
     }
 
     @Transactional
-    public void markSeen(UserPrincipal principal, UUID periodId, List<Integer> days) {
-        if (periodId == null || days == null || days.isEmpty()) {
-            throw new AppException("Say which awards were seen.", HttpStatus.BAD_REQUEST);
+    public void markSeen(UserPrincipal principal, UUID periodId) {
+        if (periodId == null) {
+            throw new AppException("Say which run's award was seen.", HttpStatus.BAD_REQUEST);
         }
-        periodRepository.findByIdAndUserId(periodId, principal.getId())
+        TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
                 .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
-        for (Integer tier : new LinkedHashSet<>(days)) {
-            if (tier != null && TIERS.contains(tier)
-                    && !viewRepository.existsByUserIdAndPeriodIdAndTier(principal.getId(), periodId, tier)) {
-                viewRepository.save(new AwardViewEntity(principal.getId(), periodId, tier));
-            }
+        int totalDays = (int) ChronoUnit.DAYS.between(period.getStartDate(), period.getEndDate()) + 1;
+        Integer tier = tierFor(totalDays);
+        if (tier != null && !viewRepository.existsByUserIdAndPeriodIdAndTier(principal.getId(), periodId, tier)) {
+            viewRepository.save(new AwardViewEntity(principal.getId(), periodId, tier));
         }
     }
 }

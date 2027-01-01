@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Toaster from './components/Toaster';
+import { errorMessage, toast } from './lib/toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import AppLayout from './layouts/AppLayout';
@@ -9,6 +11,7 @@ import WhatsNewQuit, { markWhatsNewSeen, whatsNewSeen } from './components/onboa
 import InstallGate, { shouldAskToInstall } from './components/onboarding/InstallGate';
 import LandingPage from './pages/LandingPage';
 import AwardsPage from './pages/AwardsPage';
+import AwardWatcher from './components/luxe/AwardWatcher';
 import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
 import GoalsPage from './pages/GoalsPage';
@@ -20,7 +23,27 @@ import SettingsPage from './pages/SettingsPage';
 import AdminPage from './pages/AdminPage';
 import { Target } from 'lucide-react';
 
+// Every failed action shows a pop-up with the server's reason, so nothing fails silently.
+// A mutation that already shows its error inside the page sets meta.inlineError;
+// meta.quiet401 skips the pop-up for a 401 the page handles itself (the Quit vault relocking).
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (err, _vars, _ctx, mutation) => {
+      const meta = mutation.meta as { inlineError?: boolean; quiet401?: boolean } | undefined;
+      if (meta?.inlineError) return;
+      if (meta?.quiet401 && (err as { status?: number })?.status === 401) return;
+      toast.error(errorMessage(err));
+    },
+  }),
+  queryCache: new QueryCache({
+    // Only when data never loaded: a failed background refresh keeps the old data quietly.
+    onError: (err, query) => {
+      if (query.state.data !== undefined) return;
+      if ((err as { status?: number })?.status === 401) return;
+      if ((query.meta as { silent?: boolean } | undefined)?.silent) return;
+      toast.error(errorMessage(err));
+    },
+  }),
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
@@ -114,6 +137,7 @@ function MainApp() {
         }}
       />
     )}
+    <AwardWatcher />
     <AppLayout currentTab={currentTab} setCurrentTab={setCurrentTab}>
       {currentTab === 'dashboard' && (
         <DashboardPage
@@ -143,6 +167,7 @@ export default function App() {
       <AuthProvider>
         <ThemeProvider>
           <MainApp />
+          <Toaster />
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

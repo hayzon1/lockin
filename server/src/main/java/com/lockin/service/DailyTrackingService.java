@@ -112,6 +112,8 @@ public class DailyTrackingService {
                     item.setTargetCount(h.getTargetCount());
                     item.setCheckpoints(new ArrayList<>(h.getCheckpointList()));
                     item.setDoneSlots(new ArrayList<>(slotsByHabit.getOrDefault(h.getId(), List.of())));
+                    item.setReminderMode(h.getReminderMode());
+                    item.setReminderTimes(new ArrayList<>(HabitReminderSchedule.format(HabitReminderSchedule.parse(h.getReminderTimes()))));
                     return item;
                 })
                 .toList();
@@ -146,7 +148,7 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot check habits for a completed habit run", HttpStatus.BAD_REQUEST);
+            throw new AppException("\"" + period.getName() + "\" is finished, so its days are locked and can't be ticked or unticked.", HttpStatus.CONFLICT);
         }
 
         if (date.isBefore(period.getStartDate()) || date.isAfter(period.getEndDate())) {
@@ -192,7 +194,7 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot uncheck habits for a completed habit run", HttpStatus.BAD_REQUEST);
+            throw new AppException("\"" + period.getName() + "\" is finished, so its days are locked and can't be ticked or unticked.", HttpStatus.CONFLICT);
         }
 
         int target = habit.getTargetCount();
@@ -238,7 +240,7 @@ public class DailyTrackingService {
             return false;
         }
         if (habit.getArchivedAt() != null) {
-            LocalDate archiveDate = LocalDate.ofInstant(habit.getArchivedAt(), ZoneId.of("UTC"));
+            LocalDate archiveDate = LocalDate.ofInstant(habit.getArchivedAt(), ZoneId.systemDefault());
             // The archive day itself is gone too, so a habit you remove disappears right away. Past days stay in history.
             return date.isBefore(archiveDate);
         }

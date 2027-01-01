@@ -454,6 +454,7 @@ function AddHabitForm({
   const [why, setWhy] = useState('');
   const [startedOn, setStartedOn] = useState(today);
   const mutation = useMutation({
+    meta: { quiet401: true },
     mutationFn: () => api.createQuitHabit(token, { name: name.trim(), why: why.trim() || undefined, startedOn }),
     onSuccess: (h) => onDone(h),
     onError: onAuthError,
@@ -522,6 +523,7 @@ function HabitCard({
   const [showHistory, setShowHistory] = useState(false);
 
   const slipMutation = useMutation({
+    meta: { quiet401: true },
     mutationFn: () => api.logQuitSlip(token, habit.id, { date: slipDate, note: note.trim() || undefined, today }),
     onSuccess: (h) => {
       onChange(h);
@@ -532,6 +534,7 @@ function HabitCard({
     onError: onAuthError,
   });
   const undoMutation = useMutation({
+    meta: { quiet401: true },
     mutationFn: (slipId: string) => api.deleteQuitSlip(token, slipId, today),
     onSuccess: (h) => {
       onChange(h);
@@ -540,6 +543,7 @@ function HabitCard({
     onError: onAuthError,
   });
   const removeMutation = useMutation({
+    meta: { quiet401: true },
     mutationFn: () => api.archiveQuitHabit(token, habit.id),
     onSuccess: onRemoved,
     onError: onAuthError,

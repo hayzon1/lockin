@@ -3,25 +3,41 @@ import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
 import * as api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import Award, { TIERS, trophySvg } from '../components/luxe/Award';
-import type { RunAwards } from '../types';
+import Award, { TIERS, tierFor, trophySvg } from '../components/luxe/Award';
+import type { RunAward } from '../types';
 
-// The trophy cabinet: every award from every habit run, and the ones still to chase.
+// The trophy cabinet: one trophy per habit run. The run's length picks the trophy, and it is
+// earned when the run ends with at least 50% overall. Ongoing runs show their trophy greyed out.
 
+const PASS = 50;
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, opts);
-const short = (iso: string) => fmt(iso, { day: 'numeric', month: 'short' });
-const range = (r: RunAwards) => `${fmt(r.startDate, { day: 'numeric', month: 'short' })} – ${fmt(r.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+const range = (r: RunAward) =>
+  `${fmt(r.startDate, { day: 'numeric', month: 'short' })} – ${fmt(r.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+const pct = (n: number | null) => (n == null ? '–' : `${Math.round(n)}%`);
+const dayAfter = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function state(r: RunAward): 'earned' | 'ongoing' | 'missed' | 'short' {
+  if (!r.tier) return 'short';
+  if (r.earned) return 'earned';
+  return r.over ? 'missed' : 'ongoing';
+}
 
 export default function AwardsPage() {
   const { user } = useAuth();
   const name = user?.fullName?.trim().split(/\s+/)[0] ?? '';
-  const [open, setOpen] = useState<{ days: number; earnedOn: string; runName: string } | null>(null);
+  const [open, setOpen] = useState<RunAward | null>(null);
 
   const { data: runs = [], isLoading } = useQuery({ queryKey: ['awards'], queryFn: api.getAwards });
 
-  const earned = runs.flatMap((r) => r.awards);
-  const best = earned.reduce((m, a) => Math.max(m, a.days), 0);
+  const earned = runs.filter((r) => r.earned);
+  const best = earned.reduce((m, r) => Math.max(m, r.tier ?? 0), 0);
   const bestTier = TIERS.find((t) => t.days === best);
+  const ongoing = runs.filter((r) => state(r) === 'ongoing');
+  const past = runs.filter((r) => state(r) !== 'ongoing');
 
   if (isLoading) {
     return (
@@ -31,106 +47,119 @@ export default function AwardsPage() {
     );
   }
 
+  const card = 'bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl';
+
+  const Run = ({ r }: { r: RunAward }) => {
+    const s = state(r);
+    const tier = r.tier ? tierFor(r.tier) : null;
+    const lit = s === 'earned';
+    return (
+      <button
+        type="button"
+        disabled={!lit}
+        onClick={() => lit && setOpen(r)}
+        className={`${card} group w-full p-4 sm:p-5 flex items-center gap-4 sm:gap-5 text-left ${lit ? 'cursor-pointer' : 'cursor-default'}`}
+      >
+        <div
+          className={`w-16 sm:w-20 shrink-0 aspect-[4/5] transition-transform duration-300 ${
+            lit ? 'group-hover:-translate-y-1 group-active:scale-95' : 'opacity-[0.2] grayscale brightness-50 dark:brightness-75'
+          }`}
+          style={lit && tier ? { filter: `drop-shadow(0 6px 14px ${tier.glow}66)` } : undefined}
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: trophySvg(tier ?? TIERS[0], tier ? `${tier.days}` : '') }}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="truncate text-sm sm:text-base font-bold text-zinc-900 dark:text-white">{r.periodName}</h3>
+          </div>
+          <p className="text-[11px] text-zinc-500 mt-0.5">
+            {range(r)} · {r.totalDays} days
+          </p>
+          {tier && (
+            <p className={`mt-2 text-xs font-semibold ${lit ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'}`}>
+              {tier.title} <span className="font-normal text-zinc-500">· {tier.metal}</span>
+            </p>
+          )}
+          <p className="mt-1 text-[11px] text-zinc-500">
+            {s === 'earned' && `Finished at ${pct(r.score)}. Tap to relive it.`}
+            {s === 'ongoing' &&
+              `${r.daysLeft} ${r.daysLeft === 1 ? 'day' : 'days'} left · ${pct(r.score)} so far · needs ${PASS}%`}
+            {s === 'missed' && `Finished at ${pct(r.score)} · needed ${PASS}%`}
+            {s === 'short' && 'Runs of 7 days or more earn a trophy.'}
+          </p>
+          {s === 'ongoing' && (
+            <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden relative">
+              <div
+                className={`h-full rounded-full ${(r.score ?? 0) >= PASS ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                style={{ width: `${Math.min(100, Math.max(0, r.score ?? 0))}%` }}
+              />
+              <span className="absolute inset-y-0 w-px bg-zinc-400 dark:bg-zinc-500" style={{ left: `${PASS}%` }} aria-hidden="true" />
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Trophy cabinet</h2>
         <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Every run earns a trophy at 7, 14, 30, 60 and 90 full days. Tap one to relive it.
+          Every habit run has a trophy. Finish it at {PASS}% or more and it's yours.
         </p>
       </div>
 
-      {/* Summary */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5">
+        <div className={`${card} p-4 sm:p-5`}>
           <p className="text-[11px] uppercase tracking-wider text-zinc-500">Trophies</p>
           <p className="font-display text-4xl text-zinc-900 dark:text-white tabular-nums mt-1">{earned.length}</p>
         </div>
-        <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5">
+        <div className={`${card} p-4 sm:p-5`}>
           <p className="text-[11px] uppercase tracking-wider text-zinc-500">Highest</p>
-          <p className="font-display text-2xl sm:text-3xl text-zinc-900 dark:text-white mt-2 truncate">
-            {bestTier ? bestTier.title : 'Not yet'}
-          </p>
-          {bestTier && <p className="text-[11px] text-zinc-500 mt-0.5">{bestTier.metal} · {bestTier.days} full days</p>}
+          <p className="font-display text-2xl sm:text-3xl text-zinc-900 dark:text-white mt-2 truncate">{bestTier ? bestTier.title : 'Not yet'}</p>
+          {bestTier && <p className="text-[11px] text-zinc-500 mt-0.5">{bestTier.metal} · {bestTier.days}-day run</p>}
         </div>
       </div>
 
       {runs.length === 0 && (
-        <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center">
+        <div className={`${card} p-10 text-center`}>
           <Trophy className="w-8 h-8 mx-auto text-zinc-400" />
-          <p className="mt-3 text-sm text-zinc-500">Start a habit run and finish 7 full days to earn your first trophy.</p>
+          <p className="mt-3 text-sm text-zinc-500">Start a habit run of 7 days or more, finish it at {PASS}% or more, and the trophy is yours.</p>
         </div>
       )}
 
-      {runs.map((run) => {
-        const active = run.status === 'ACTIVE';
-        return (
-          <section key={run.periodId} className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-zinc-900 dark:text-white truncate">{run.periodName}</h3>
-                <p className="text-[11px] text-zinc-500 mt-0.5">{range(run)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-zinc-500 tabular-nums">{run.fullDays} full days</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
-                    active
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700/60'
-                  }`}
-                >
-                  {active ? 'Active' : 'Finished'}
-                </span>
-              </div>
-            </div>
+      {ongoing.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-[11px] uppercase tracking-wider text-zinc-500">In progress</h3>
+          {ongoing.map((r) => <Run key={r.periodId} r={r} />)}
+        </section>
+      )}
 
-            {/* The shelf */}
-            <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-3 rounded-xl bg-zinc-950/[0.03] dark:bg-black/30 border-b-2 border-[rgb(212_176_114/0.35)] px-1.5 sm:px-3 pt-3 pb-2">
-              {TIERS.map((tier) => {
-                const award = run.awards.find((a) => a.days === tier.days);
-                const need = tier.days - run.fullDays;
-                // A tier the run is too short to ever reach.
-                const outOfReach = tier.days > run.totalDays;
-                if (award) {
-                  return (
-                    <button
-                      key={tier.days}
-                      type="button"
-                      onClick={() => setOpen({ days: tier.days, earnedOn: award.earnedOn, runName: run.periodName })}
-                      className="group flex flex-col items-center text-center cursor-pointer"
-                      title={`${tier.title}, earned ${short(award.earnedOn)}`}
-                    >
-                      <div
-                        className="w-full max-w-[84px] aspect-[4/5] transition-transform duration-300 group-hover:-translate-y-1 group-active:scale-95"
-                        style={{ filter: `drop-shadow(0 6px 14px ${tier.glow}55)` }}
-                        dangerouslySetInnerHTML={{ __html: trophySvg(tier, `${tier.days}`) }}
-                      />
-                      <span className="mt-1.5 text-[10px] sm:text-[11px] font-semibold text-zinc-800 dark:text-zinc-100 leading-tight line-clamp-2">{tier.title}</span>
-                      <span className="text-[9px] sm:text-[10px] text-zinc-500">{short(award.earnedOn)}</span>
-                    </button>
-                  );
-                }
-                return (
-                  <div key={tier.days} className="flex flex-col items-center text-center" title={tier.title}>
-                    <div
-                      className="w-full max-w-[84px] aspect-[4/5] opacity-[0.18] grayscale brightness-50 dark:brightness-75"
-                      aria-hidden="true"
-                      dangerouslySetInnerHTML={{ __html: trophySvg(tier, `${tier.days}`) }}
-                    />
-                    <span className="mt-1.5 text-[10px] sm:text-[11px] font-medium text-zinc-400 dark:text-zinc-500 leading-tight">{tier.days} days</span>
-                    <span className="text-[9px] sm:text-[10px] text-zinc-400 dark:text-zinc-600">
-                      {active ? (outOfReach ? 'Longer run' : `${need} to go`) : 'Not reached'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+      {past.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-[11px] uppercase tracking-wider text-zinc-500">Finished runs</h3>
+          {past.map((r) => <Run key={r.periodId} r={r} />)}
+        </section>
+      )}
 
-      {open && <Award name={name} days={open.days} todayIso={open.earnedOn} runName={open.runName} onClose={() => setOpen(null)} />}
+      {/* The trophies, and which run length earns which */}
+      <section className={`${card} p-4 sm:p-5`}>
+        <h3 className="text-[11px] uppercase tracking-wider text-zinc-500">The trophies</h3>
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-3">
+          {TIERS.map((t) => (
+            <div key={t.days} className="flex flex-col items-center text-center">
+              <div className="w-12 aspect-[4/5]" aria-hidden="true" dangerouslySetInnerHTML={{ __html: trophySvg(t, `${t.days}`) }} />
+              <span className="mt-1 text-[11px] font-semibold text-zinc-800 dark:text-zinc-100 leading-tight">{t.title}</span>
+              <span className="text-[10px] text-zinc-500">{t.days}+ day run</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {open && open.tier && (
+        <Award name={name} days={open.tier} todayIso={dayAfter(open.endDate)} runName={open.periodName} score={open.score} onClose={() => setOpen(null)} />
+      )}
     </div>
   );
 }

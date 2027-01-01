@@ -111,6 +111,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
   });
 
   const createGoalMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: api.createGoal,
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
@@ -133,6 +134,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
   });
 
   const regenerateMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: api.regenerateGoalBlueprint,
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
@@ -183,6 +185,7 @@ export default function GoalsPage({ onNavigateToDashboard }: GoalsPageProps) {
   });
 
   const adoptHabitsMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: ({
       goalId,
       suggestedHabitIds,

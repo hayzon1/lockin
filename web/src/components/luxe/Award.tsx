@@ -16,6 +16,7 @@ export interface Tier {
 export const TIERS: Tier[] = [
   { days: 7, title: 'The First Lock', metal: 'Bronze', stops: ['#f6d2b0', '#c27a44', '#6b3417'], glow: '#f59e0b' },
   { days: 14, title: 'The Fortnight Vault', metal: 'Silver', stops: ['#ffffff', '#b4b4bd', '#4b4b55'], glow: '#e4e4e7' },
+  { days: 21, title: 'The Anchor', metal: 'Sapphire', stops: ['#dbeafe', '#3b82f6', '#172554'], glow: '#60a5fa' },
   { days: 30, title: 'The Thirty', metal: 'Gold', stops: ['#fff3c4', '#e6b34a', '#7c4f0f'], glow: '#fbbf24' },
   { days: 60, title: 'The Emerald Vault', metal: 'Emerald', stops: ['#d1fae5', '#10b981', '#053b2b'], glow: '#10b981' },
   { days: 90, title: 'Bulletproof', metal: 'Obsidian', stops: ['#f4f4f5', '#3f3f46', '#050507'], glow: '#d4b072' },
@@ -100,12 +101,14 @@ const SPARKS = Array.from({ length: 26 }, (_, i) => ({
   delay: `${(i * 0.37) % 3}s`,
 }));
 
-// todayIso is the day the award was earned. runName, when given, says which habit run it came from.
-export default function Award({ name, days, todayIso, runName, onClose }: { name: string; days: number; todayIso: string; runName?: string; onClose: () => void }) {
+// days is the trophy (the run's length), todayIso the day it was earned, score the run's overall %.
+export default function Award({ name, days, todayIso, runName, score, onClose }: { name: string; days: number; todayIso: string; runName?: string; score?: number | null; onClose: () => void }) {
   const tier = tierFor(days);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const year = todayIso.slice(0, 4);
+  const pct = score != null ? `${Math.round(score)}%` : null;
+  const runLine = runName ? `${runName}, finished${pct ? ` at ${pct}` : ''}.` : `A ${tier.days}-day run, done.`;
 
   const leave = () => {
     setLeaving(true);
@@ -120,7 +123,7 @@ export default function Award({ name, days, todayIso, runName, onClose }: { name
   const download = async () => {
     setBusy(true);
     try {
-      const blob = await drawAwardCard(tier, name, todayIso);
+      const blob = await drawAwardCard(tier, name, todayIso, runLine);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -147,15 +150,13 @@ export default function Award({ name, days, todayIso, runName, onClose }: { name
           <div className="lk-award-trophy-inner" dangerouslySetInnerHTML={{ __html: trophySvg(tier, `${tier.days} DAYS`, true) }} />
         </div>
         <p className="lk-award-tier">
-          {tier.metal} · {tier.days} full days
+          {tier.metal} · {tier.days}-day run
         </p>
         <h2 className="lk-award-title">{tier.title}</h2>
         <p className="lk-award-to">
           Awarded to <span className="lk-award-name">{name || 'You'}</span>
         </p>
-        <p className="lk-award-line">
-          Every lock held, {tier.days} days in full{runName ? ` in ${runName}` : ''}.
-        </p>
+        <p className="lk-award-line">{runLine}</p>
         <p className="lk-award-date">{prettyDate(todayIso)}</p>
         <div className="lk-award-actions">
           <button type="button" onClick={download} disabled={busy} className="lk-ritual-btn inline-flex items-center gap-2">
@@ -172,7 +173,7 @@ export default function Award({ name, days, todayIso, runName, onClose }: { name
   );
 }
 
-async function drawAwardCard(tier: Tier, name: string, todayIso: string): Promise<Blob> {
+async function drawAwardCard(tier: Tier, name: string, todayIso: string, runLine: string): Promise<Blob> {
   try {
     await Promise.all([
       document.fonts.load('400 120px "Instrument Serif"'),
@@ -262,7 +263,7 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string): Promis
     g.fillText(spaced(t.toUpperCase()), W / 2, y);
   };
   mono(`LOCKIN Awards ${todayIso.slice(0, 4)}`, 110, 'rgba(230,204,154,0.95)', 26);
-  mono(`${tier.metal} · ${tier.days} full days`, 820, hexA(tier.glow, 0.95), 22);
+  mono(`${tier.metal} · ${tier.days}-day run`, 820, hexA(tier.glow, 0.95), 22);
   g.font = '400 110px "Instrument Serif", Georgia, serif';
   g.fillStyle = '#ffffff';
   g.fillText(tier.title, W / 2, 940);
@@ -272,7 +273,10 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string): Promis
   g.font = 'italic 400 84px "Instrument Serif", Georgia, serif';
   g.fillStyle = '#e6cc9a';
   g.fillText(name || 'You', W / 2, 1100);
-  mono(prettyDate(todayIso), 1170, 'rgba(161,161,170,0.9)', 20);
+  g.font = '400 30px "Inter Variable", system-ui, sans-serif';
+  g.fillStyle = 'rgba(212,212,216,0.8)';
+  g.fillText(runLine, W / 2, 1165);
+  mono(prettyDate(todayIso), 1215, 'rgba(161,161,170,0.9)', 20);
   mono('TOO TUFF / BULLETPROOF MINDSET', 1270, 'rgba(161,161,170,0.7)', 16);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));

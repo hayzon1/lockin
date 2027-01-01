@@ -93,6 +93,7 @@ export default function LearningPlanPanel({
   const refreshToday = () => queryClient.invalidateQueries({ queryKey: ['learningToday'] });
 
   const createMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: async () => {
       const created = await api.createLearningPlan(goalId, { level, minutesPerDay: minutes, learningStyle: style, days });
       // One step: the same click also starts tracking, so there is no second form to fill in.

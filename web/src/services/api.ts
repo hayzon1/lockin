@@ -2,7 +2,7 @@ import axios from 'axios';
 import {
   AdminStats,
   AdminUserItem,
-  RunAwards,
+  RunAward,
   ApiResponse,
   CalendarMonth,
   CoachStatus,
@@ -121,6 +121,7 @@ export async function createPeriod(req: {
   endDate?: string;
   presetDays?: number;
   habitNames?: string[];
+  habits?: { name: string; targetCount?: number }[];
   completeActive?: boolean;
   carryOverHabits?: boolean;
 }): Promise<TrackingPeriod> {
@@ -486,6 +487,8 @@ export interface ReminderSettings {
   prayerCountry: string | null;
   taskEnabled: boolean;
   taskDigestTime: string;
+  wakeTime: string;
+  sleepTime: string;
 }
 
 export interface ReminderSaveBody {
@@ -502,6 +505,8 @@ export interface ReminderSaveBody {
   prayerCountry?: string;
   taskEnabled?: boolean;
   taskDigestTime?: string;
+  wakeTime?: string;
+  sleepTime?: string;
 }
 
 export async function getPushConfig(): Promise<PushConfig> {
@@ -524,6 +529,18 @@ export async function getReminder(): Promise<ReminderSettings> {
 
 export async function saveReminder(body: ReminderSaveBody): Promise<ReminderSettings> {
   const { data } = await api.put<ApiResponse<ReminderSettings>>('/push/reminder', body);
+  return data.data;
+}
+
+export interface HabitReminder {
+  mode: 'OFF' | 'AUTO' | 'CUSTOM';
+  customTimes: string[];
+  schedule: string[]; // when reminders go off each day
+}
+
+// Reminders for one habit. times are only used for CUSTOM.
+export async function setHabitReminder(habitId: string, mode: HabitReminder['mode'], times?: string[]): Promise<HabitReminder> {
+  const { data } = await api.put<ApiResponse<HabitReminder>>(`/push/habits/${habitId}/reminder`, { mode, times });
   return data.data;
 }
 
@@ -616,12 +633,12 @@ export async function deleteQuitSlip(token: string, slipId: string, today: strin
   return data.data;
 }
 
-// LOCKIN Awards: every habit run with its full days and the awards earned.
-export async function getAwards(): Promise<RunAwards[]> {
-  const { data } = await api.get<ApiResponse<RunAwards[]>>('/awards');
+// LOCKIN Awards: every habit run, newest first, with its trophy.
+export async function getAwards(): Promise<RunAward[]> {
+  const { data } = await api.get<ApiResponse<RunAward[]>>('/awards');
   return data.data;
 }
 
-export async function markAwardsSeen(periodId: string, days: number[]): Promise<void> {
-  await api.post('/awards/seen', { periodId, days });
+export async function markAwardSeen(periodId: string): Promise<void> {
+  await api.post('/awards/seen', { periodId });
 }

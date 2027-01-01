@@ -24,6 +24,14 @@ public class CreatePeriodRequest {
 
     private List<String> habitNames;
 
+    /** New habits with how many times a day each is done. Used instead of habitNames when given. */
+    private List<NewHabit> habits;
+
+    public record NewHabit(String name, Integer targetCount) {}
+
+    public List<NewHabit> getHabits() { return habits; }
+    public void setHabits(List<NewHabit> habits) { this.habits = habits; }
+
     /** Finish the current active period (its data stays) so this one can start. */
     private Boolean completeActive;
 

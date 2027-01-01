@@ -18,5 +18,7 @@ public record ReminderSettingsRequest(
         @Size(max = 80) String prayerCity,
         @Size(max = 80) String prayerCountry,
         Boolean taskEnabled,
-        @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "Time must look like 08:30") String taskDigestTime
+        @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "Time must look like 08:30") String taskDigestTime,
+        @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "Time must look like 08:00") String wakeTime,
+        @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "Time must look like 22:00") String sleepTime
 ) {}

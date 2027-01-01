@@ -31,7 +31,10 @@ export default function CalendarPage() {
   });
 
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const canEditDay = !!selectedDate && selectedDate <= todayStr;
+  // A day can be corrected only in the active run. Finished runs are locked on the server,
+  // so say so here instead of offering taps that would fail.
+  const inFinishedRun = !!dayDetails?.periodId && dayDetails.periodId !== activePeriod?.id;
+  const canEditDay = !!selectedDate && selectedDate <= todayStr && !inFinishedRun;
 
   const tickMutation = useMutation({
     mutationFn: (v: { habitId: string; slot?: number; done: boolean }) =>
@@ -204,6 +207,11 @@ export default function CalendarPage() {
                 </span>
               </div>
 
+              {inFinishedRun && (
+                <p className="text-[11px] text-zinc-500 -mt-1">
+                  This day belongs to {dayDetails?.periodName ? `"${dayDetails.periodName}"` : 'a finished run'}, which is finished, so it's locked.
+                </p>
+              )}
               {canEditDay && (
                 <p className="text-[11px] text-zinc-500 -mt-1">Forgot to tick? Tap a habit to mark it for this day.</p>
               )}
