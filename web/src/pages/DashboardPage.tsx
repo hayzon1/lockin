@@ -156,6 +156,11 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
       queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
       queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
       queryClient.invalidateQueries({ queryKey: ['goals'] });
+      // The calendar and analytics read the same ticks, so refresh them too.
+      queryClient.invalidateQueries({ queryKey: ['calendarMonth'] });
+      queryClient.invalidateQueries({ queryKey: ['dayDetails'] });
+      queryClient.invalidateQueries({ queryKey: ['habitAnalytics'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
     }
   };
 
