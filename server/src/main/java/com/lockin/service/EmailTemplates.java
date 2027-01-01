@@ -43,6 +43,19 @@ final class EmailTemplates {
                 "This link works once and expires in 15 minutes. If you did not ask for it, ignore this email. Nobody can sign in without it.");
     }
 
+    static Email deletionNotice(String link, String date) {
+        return build(
+                "Your LOCKIN account will be deleted on " + date,
+                "Sign in before " + date + " to keep it.",
+                "We miss you",
+                "We haven't seen you on LOCKIN in a while, so your account is set to be deleted on " + date
+                        + ", along with its habits and history.",
+                "Keep my account",
+                link,
+                "Signing in before " + date + " keeps your account and cancels this. Want a copy of your data first? "
+                        + "Sign in and use Export in Settings. If you're done with LOCKIN, you don't need to do anything.");
+    }
+
     private static Email build(String subject, String preheader, String heading, String intro,
                                String button, String link, String note) {
         String html = LAYOUT
@@ -57,7 +70,7 @@ final class EmailTemplates {
                 + intro + "\n\n"
                 + button + ": " + link + "\n\n"
                 + note + "\n\n"
-                + "LOCKIN, created by TOO TUFF. Bulletproof mindset.";
+                + "TOO TUFF / BULLETPROOF MINDSET";
         return new Email(subject, html, text);
     }
 
@@ -111,7 +124,7 @@ final class EmailTemplates {
             </td></tr>
             <tr><td align="center" style="padding:24px 4px 0;font-family:FONT;font-size:12px;line-height:1.7;color:#a1a1aa;">
               LOCKIN &middot; Consistency over perfection<br>
-              Created by TOO TUFF &middot; Bulletproof mindset
+              TOO TUFF / BULLETPROOF MINDSET
             </td></tr>
             </table>
             </td></tr>

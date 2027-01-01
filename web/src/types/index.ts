@@ -141,9 +141,26 @@ export interface CalendarMonth {
   year: number;
   month: number;
   monthName: string;
+  periodId: string | null;
+  periodName: string | null;
+  days: CalendarDay[];
+}
+
+export interface AwardItem {
+  days: number; // 7, 14, 30, 60 or 90 full days
+  earnedOn: string; // the day the count was reached
+  seen: boolean;
+}
+
+export interface RunAwards {
   periodId: string;
   periodName: string;
-  days: CalendarDay[];
+  status: PeriodStatus;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  fullDays: number;
+  awards: AwardItem[];
 }
 
 export interface ApiResponse<T> {
@@ -177,6 +194,8 @@ export interface AdminUserItem {
   totalHabitsCount: number;
   totalCompletionsCount: number;
   currentStreak: number;
+  lastActiveAt: string | null;
+  deletionScheduledAt: string | null;
 }
 
 export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';

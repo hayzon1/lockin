@@ -1,6 +1,8 @@
 package com.lockin.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -25,6 +27,11 @@ public class QuitVaultEntity {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    // Number of digits in the PIN; null for PINs set before this was stored.
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    @Column(name = "pin_length")
+    private Integer pinLength;
+
     public QuitVaultEntity() {}
 
     public QuitVaultEntity(UUID userId, String pinHash) {
@@ -42,4 +49,6 @@ public class QuitVaultEntity {
     public void setFailedAttempts(int failedAttempts) { this.failedAttempts = failedAttempts; }
     public Instant getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
+    public Integer getPinLength() { return pinLength; }
+    public void setPinLength(Integer pinLength) { this.pinLength = pinLength; }
 }

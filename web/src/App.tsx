@@ -8,6 +8,7 @@ import WelcomeTour from './components/onboarding/WelcomeTour';
 import WhatsNewQuit, { markWhatsNewSeen, whatsNewSeen } from './components/onboarding/WhatsNewQuit';
 import InstallGate, { shouldAskToInstall } from './components/onboarding/InstallGate';
 import LandingPage from './pages/LandingPage';
+import AwardsPage from './pages/AwardsPage';
 import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
 import GoalsPage from './pages/GoalsPage';
@@ -31,7 +32,7 @@ const queryClient = new QueryClient({
 
 type AuthMode = 'login' | 'register';
 
-type NavTab = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
+type NavTab = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'awards' | 'settings' | 'admin';
 
 function MainApp() {
   const { user, loading } = useAuth();
@@ -128,6 +129,7 @@ function MainApp() {
       {currentTab === 'periods' && <PeriodsPage />}
       {currentTab === 'calendar' && <CalendarPage />}
       {currentTab === 'analytics' && <AnalyticsPage />}
+      {currentTab === 'awards' && <AwardsPage />}
       {currentTab === 'settings' && <SettingsPage />}
       {currentTab === 'admin' && <AdminPage />}
     </AppLayout>

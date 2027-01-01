@@ -159,6 +159,7 @@ public class AnalyticsService {
         double lowestRate = 101.0;
 
         for (HabitEntity habit : habits) {
+            if (habit.isArchived()) continue; // removed habits can't be named most or least consistent
             int eligibleDays = 0;
             for (LocalDate d = period.getStartDate(); !d.isAfter(lastElapsedDate); d = d.plusDays(1)) {
                 if (dailyTrackingService.isHabitEligibleOnDate(habit, d)) {
@@ -208,6 +209,9 @@ public class AnalyticsService {
         List<HabitAnalyticsDto> result = new ArrayList<>();
 
         for (HabitEntity habit : habits) {
+            // Removed habits (deleted on their own or with their goal) leave the breakdown.
+            // Their past ticks still count in the run's overall numbers for the days they existed.
+            if (habit.isArchived()) continue;
             int eligibleDays = 0;
             for (LocalDate d = period.getStartDate(); !d.isAfter(lastElapsed); d = d.plusDays(1)) {
                 if (dailyTrackingService.isHabitEligibleOnDate(habit, d)) {

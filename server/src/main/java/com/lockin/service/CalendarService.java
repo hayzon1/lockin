@@ -50,11 +50,18 @@ public class CalendarService {
             throw new AppException("Invalid month: must be between 1 and 12", HttpStatus.BAD_REQUEST);
         }
 
-        TrackingPeriodEntity period = periodRepository.findByIdAndUserId(periodId, principal.getId())
-                .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
-
         // Every period of the user, so days of earlier periods stay in the heatmap after a new one starts.
         List<TrackingPeriodEntity> allPeriods = periodRepository.findByUserIdOrderByStartDateDesc(principal.getId());
+
+        // The run named in the header. Optional: with no active run the grid still shows past runs.
+        TrackingPeriodEntity period;
+        if (periodId != null) {
+            period = periodRepository.findByIdAndUserId(periodId, principal.getId())
+                    .orElseThrow(() -> new AppException("Habit run not found", HttpStatus.NOT_FOUND));
+        } else {
+            period = allPeriods.stream().filter(p -> p.getStatus() == PeriodStatus.ACTIVE).findFirst()
+                    .orElse(allPeriods.isEmpty() ? null : allPeriods.get(0));
+        }
         Map<UUID, List<HabitEntity>> habitsByPeriod = new HashMap<>();
         YearMonth ym = YearMonth.of(year, month);
         LocalDate today = LocalDate.now();
@@ -117,8 +124,8 @@ public class CalendarService {
                 year,
                 month,
                 ym.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH),
-                period.getId(),
-                period.getName(),
+                period != null ? period.getId() : null,
+                period != null ? period.getName() : null,
                 days
         );
     }

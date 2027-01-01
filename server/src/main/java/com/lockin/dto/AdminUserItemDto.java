@@ -17,8 +17,26 @@ public class AdminUserItemDto {
     private int totalHabitsCount;
     private int totalCompletionsCount;
     private int currentStreak;
+    private Instant lastActiveAt;
+    private Instant deletionScheduledAt;
 
     public AdminUserItemDto() {}
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public void setLastActiveAt(Instant lastActiveAt) {
+        this.lastActiveAt = lastActiveAt;
+    }
+
+    public Instant getDeletionScheduledAt() {
+        return deletionScheduledAt;
+    }
+
+    public void setDeletionScheduledAt(Instant deletionScheduledAt) {
+        this.deletionScheduledAt = deletionScheduledAt;
+    }
 
     public AdminUserItemDto(UUID id, String email, String fullName, Integer age, String gender,
                             String role, boolean emailVerified, Instant createdAt,

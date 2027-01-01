@@ -26,7 +26,15 @@ export function tierFor(days: number): Tier {
 }
 
 // The trophy as SVG markup, so the same art is used on screen and in the share card.
+// Each trophy gets its own gradient ids: with several on one page, shared ids would
+// make every trophy take the colours of the first one.
+let trophyCount = 0;
+
 export function trophySvg(t: Tier, engrave?: string, shine = false): string {
+  return trophyMarkup(t, engrave, shine).replace(/lkt-/g, `lkt${++trophyCount}-`);
+}
+
+function trophyMarkup(t: Tier, engrave?: string, shine = false): string {
   const [hi, mid, lo] = t.stops;
   // A light sweep clipped to the lock, only on screen (not in the share card).
   const sweep = shine
@@ -92,7 +100,8 @@ const SPARKS = Array.from({ length: 26 }, (_, i) => ({
   delay: `${(i * 0.37) % 3}s`,
 }));
 
-export default function Award({ name, days, todayIso, onClose }: { name: string; days: number; todayIso: string; onClose: () => void }) {
+// todayIso is the day the award was earned. runName, when given, says which habit run it came from.
+export default function Award({ name, days, todayIso, runName, onClose }: { name: string; days: number; todayIso: string; runName?: string; onClose: () => void }) {
   const tier = tierFor(days);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -144,7 +153,9 @@ export default function Award({ name, days, todayIso, onClose }: { name: string;
         <p className="lk-award-to">
           Awarded to <span className="lk-award-name">{name || 'You'}</span>
         </p>
-        <p className="lk-award-line">Every lock held, {tier.days} days in full.</p>
+        <p className="lk-award-line">
+          Every lock held, {tier.days} days in full{runName ? ` in ${runName}` : ''}.
+        </p>
         <p className="lk-award-date">{prettyDate(todayIso)}</p>
         <div className="lk-award-actions">
           <button type="button" onClick={download} disabled={busy} className="lk-ritual-btn inline-flex items-center gap-2">
@@ -262,7 +273,7 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string): Promis
   g.fillStyle = '#e6cc9a';
   g.fillText(name || 'You', W / 2, 1100);
   mono(prettyDate(todayIso), 1170, 'rgba(161,161,170,0.9)', 20);
-  mono('Created by TOO TUFF · Bulletproof mindset', 1270, 'rgba(161,161,170,0.7)', 16);
+  mono('TOO TUFF / BULLETPROOF MINDSET', 1270, 'rgba(161,161,170,0.7)', 16);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
 }

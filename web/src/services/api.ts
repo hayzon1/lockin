@@ -2,6 +2,7 @@ import axios from 'axios';
 import {
   AdminStats,
   AdminUserItem,
+  RunAwards,
   ApiResponse,
   CalendarMonth,
   CoachStatus,
@@ -221,8 +222,10 @@ export async function getInsights(periodId: string): Promise<Insight[]> {
 }
 
 // Calendar
-export async function getMonthView(periodId: string, year: number, month: number): Promise<CalendarMonth> {
-  const { data } = await api.get<ApiResponse<CalendarMonth>>(`/calendar/month?periodId=${periodId}&year=${year}&month=${month}`);
+// periodId is optional: without it the grid still shows every past run.
+export async function getMonthView(periodId: string | undefined, year: number, month: number): Promise<CalendarMonth> {
+  const run = periodId ? `periodId=${periodId}&` : '';
+  const { data } = await api.get<ApiResponse<CalendarMonth>>(`/calendar/month?${run}year=${year}&month=${month}`);
   return data.data;
 }
 
@@ -267,6 +270,21 @@ export async function getAdminUsers(): Promise<AdminUserItem[]> {
 
 export async function updateUserRole(userId: string, role: string): Promise<void> {
   await api.patch(`/admin/users/${userId}/role`, { role });
+}
+
+// Deletes an account straight away. The admin has to type the account's email to confirm.
+export async function adminDeleteUser(userId: string, confirmEmail: string): Promise<void> {
+  await api.delete(`/admin/users/${userId}`, { data: { confirmEmail } });
+}
+
+// Emails each inactive account and deletes it after the notice period unless they sign in.
+export async function scheduleUserDeletion(userIds: string[]): Promise<{ scheduled: number; skipped: number }> {
+  const { data } = await api.post<ApiResponse<{ scheduled: number; skipped: number }>>('/admin/users/deletion-schedule', { userIds });
+  return data.data;
+}
+
+export async function cancelUserDeletion(userId: string): Promise<void> {
+  await api.delete(`/admin/users/${userId}/deletion-schedule`);
 }
 
 // Long-Term Goals & Atomic Habits Coach
@@ -517,6 +535,7 @@ export async function sendTestPush(): Promise<void> {
 export interface QuitStatus {
   hasPin: boolean;
   lockedUntil: string | null;
+  pinLength: number | null; // null for older PINs until their next correct unlock
 }
 
 export interface QuitUnlock {
@@ -595,4 +614,14 @@ export async function logQuitSlip(
 export async function deleteQuitSlip(token: string, slipId: string, today: string): Promise<QuitHabit> {
   const { data } = await api.delete<ApiResponse<QuitHabit>>(`/quit/slips/${slipId}`, { ...vault(token), params: { today } });
   return data.data;
+}
+
+// LOCKIN Awards: every habit run with its full days and the awards earned.
+export async function getAwards(): Promise<RunAwards[]> {
+  const { data } = await api.get<ApiResponse<RunAwards[]>>('/awards');
+  return data.data;
+}
+
+export async function markAwardsSeen(periodId: string, days: number[]): Promise<void> {
+  await api.post('/awards/seen', { periodId, days });
 }

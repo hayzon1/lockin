@@ -23,6 +23,7 @@ import {
   Sun,
   Moon,
   Lock,
+  Trophy,
   MoreHorizontal,
 } from 'lucide-react';
 
@@ -34,7 +35,7 @@ function daypart(): 'dawn' | 'day' | 'night' {
   return 'night';
 }
 
-export type TabId = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
+export type TabId = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'awards' | 'settings' | 'admin';
 
 interface AppLayoutProps {
   currentTab: TabId;
@@ -62,6 +63,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
     { id: 'quit' as const, label: 'Quit', icon: Lock },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
+    { id: 'awards' as const, label: 'Awards', icon: Trophy },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 

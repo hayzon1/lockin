@@ -22,11 +22,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final CookieService cookieService;
     private final UserRepository userRepository;
+    private final ActivityTracker activityTracker;
 
-    public JwtAuthFilter(JwtService jwtService, CookieService cookieService, UserRepository userRepository) {
+    public JwtAuthFilter(JwtService jwtService, CookieService cookieService, UserRepository userRepository,
+                         ActivityTracker activityTracker) {
         this.jwtService = jwtService;
         this.cookieService = cookieService;
         this.userRepository = userRepository;
+        this.activityTracker = activityTracker;
     }
 
     @Override
@@ -46,6 +49,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                             new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(auth);
+                    activityTracker.seen(user);
                 });
             }
         } catch (Exception ignored) {

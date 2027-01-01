@@ -13,7 +13,8 @@ public final class QuitDtos {
 
     private QuitDtos() {}
 
-    public record StatusResponse(boolean hasPin, Instant lockedUntil) {}
+    // pinLength lets the app check the PIN as soon as the last digit is typed (null if not known yet).
+    public record StatusResponse(boolean hasPin, Instant lockedUntil, Integer pinLength) {}
 
     public record UnlockResponse(String token, Instant expiresAt) {}
 

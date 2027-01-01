@@ -20,8 +20,8 @@ export default function CalendarPage() {
 
   const { data: calendarData, isLoading } = useQuery({
     queryKey: ['calendarMonth', activePeriod?.id, currentYear, currentMonth],
-    queryFn: () => api.getMonthView(activePeriod!.id, currentYear, currentMonth),
-    enabled: !!activePeriod?.id,
+    // Not tied to the active run: finished runs keep showing in the grid.
+    queryFn: () => api.getMonthView(activePeriod?.id, currentYear, currentMonth),
   });
 
   const { data: dayDetails, isLoading: dayLoading } = useQuery({
@@ -88,14 +88,6 @@ export default function CalendarPage() {
         return 'bg-white dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800';
     }
   };
-
-  if (!activePeriod) {
-    return (
-      <div className="py-16 text-center text-sm text-zinc-500">
-        Please create or activate a habit run to view the growth calendar.
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

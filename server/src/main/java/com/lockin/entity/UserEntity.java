@@ -39,10 +39,25 @@ public class UserEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    // Read only here: written by UserRepository.touch and the admin cleanup queries.
+    @Column(name = "last_active_at", insertable = false, updatable = false)
+    private Instant lastActiveAt;
+
+    @Column(name = "deletion_scheduled_at", insertable = false, updatable = false)
+    private Instant deletionScheduledAt;
+
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private UserPreferencesEntity preferences;
 
     public UserEntity() {}
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public Instant getDeletionScheduledAt() {
+        return deletionScheduledAt;
+    }
 
     public UserEntity(String email, String passwordHash) {
         this.email = email;

@@ -497,6 +497,10 @@ button:hover > .lk-liquid:not(.is-active)::before { opacity: 0.95; }
 }
 
 /* LOCKIN Awards stage: spotlights, floor glow, sparkles and a spinning trophy. */
+/* Quit PIN: a short shake when the PIN is wrong. */
+@keyframes lk-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.lk-shake { animation: lk-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@media (prefers-reduced-motion: reduce) { .lk-shake { animation: none; } }
 @keyframes lk-award-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes lk-award-beam { 0%, 100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) + 6deg)); } }
 @keyframes lk-award-rise {

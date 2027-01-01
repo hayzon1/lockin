@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import CountInput from '../components/CountInput';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { DailyChecklist, DailyChecklistItem } from '../types';
@@ -72,6 +73,42 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
     queryFn: () => api.getGrowthTrajectory(activePeriod!.id),
     enabled: !!activePeriod?.id,
   });
+
+  // LOCKIN Awards for the active run. Before awards were saved on the server, this device
+  // remembered the ones it had shown; those count as seen and are passed on to the server.
+  const { data: awardRuns } = useQuery({
+    queryKey: ['awards'],
+    queryFn: api.getAwards,
+    enabled: !!activePeriod?.id,
+  });
+  const runAwards = awardRuns?.find((r) => r.periodId === activePeriod?.id);
+  const shownOnThisDevice = (days: number) => {
+    try {
+      return localStorage.getItem(`lockin:milestone:${activePeriod?.id}:${days}`) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const unseenAwards = (runAwards?.awards ?? []).filter((a) => !a.seen);
+  const newAwards = unseenAwards.filter((a) => !shownOnThisDevice(a.days));
+  const pendingAward = useMemo(() => {
+    if (!awardRuns) return undefined;
+    const top = newAwards[newAwards.length - 1];
+    return top ? { days: top.days, earnedOn: top.earnedOn } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awardRuns, activePeriod?.id]);
+  const markAwardsSeen = () => {
+    if (!activePeriod || unseenAwards.length === 0) return;
+    api
+      .markAwardsSeen(activePeriod.id, unseenAwards.map((a) => a.days))
+      .then(() => queryClient.invalidateQueries({ queryKey: ['awards'] }))
+      .catch(() => {});
+  };
+  useEffect(() => {
+    // Only old device-remembered awards are unseen: tell the server quietly, no show.
+    if (awardRuns && unseenAwards.length > 0 && newAwards.length === 0) markAwardsSeen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awardRuns]);
 
   // Period Overview
   const { data: overview } = useQuery({
@@ -156,6 +193,12 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
       queryClient.invalidateQueries({ queryKey: ['growthTrajectory'] });
       queryClient.invalidateQueries({ queryKey: ['periodOverview'] });
       queryClient.invalidateQueries({ queryKey: ['goals'] });
+      // The calendar and analytics read the same ticks, so refresh them too.
+      queryClient.invalidateQueries({ queryKey: ['calendarMonth'] });
+      queryClient.invalidateQueries({ queryKey: ['dayDetails'] });
+      queryClient.invalidateQueries({ queryKey: ['habitAnalytics'] });
+      queryClient.invalidateQueries({ queryKey: ['insights'] });
+      queryClient.invalidateQueries({ queryKey: ['awards'] });
     }
   };
 
@@ -478,7 +521,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
           completed={checklist.completedCount}
           tomorrowHabits={checklist.habits.length}
           tomorrowTasks={tomorrowTodosCount}
-          fullDays={growthData.filter((g) => !g.future && g.eligibleCount > 0 && g.completionPercentage === 100).length}
+          award={pendingAward}
+          onAwardShown={markAwardsSeen}
         />
       )}
       <EveningNudge eligible={checklist?.eligibleCount ?? 0} completed={checklist?.completedCount ?? 0} />
@@ -725,14 +769,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                   />
                   <div className="flex gap-2 shrink-0 items-center">
                     <label className="flex items-center gap-1 text-[11px] text-zinc-500">
-                      <input
-                        type="number"
-                        min={1}
-                        max={12}
-                        value={newHabitTimes}
-                        onChange={(e) => setNewHabitTimes(Math.min(12, Math.max(1, Number(e.target.value) || 1)))}
-                        className="w-12 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-lg px-2 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                      />
+                      <CountInput value={newHabitTimes} onChange={setNewHabitTimes} />
                       <span>x/day</span>
                     </label>
                     <button

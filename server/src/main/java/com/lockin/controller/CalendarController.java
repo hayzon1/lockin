@@ -26,7 +26,7 @@ public class CalendarController {
     @GetMapping("/month")
     public ResponseEntity<ApiResponse<CalendarMonthResponse>> getMonthView(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam UUID periodId,
+            @RequestParam(required = false) UUID periodId,
             @RequestParam int year,
             @RequestParam int month
     ) {

@@ -15,7 +15,8 @@ export default function FestiveLights({ inHeader = false, className = '' }: { in
           d={Array.from({ length: BULBS }, (_, i) => {
             const x0 = (i / BULBS) * 100;
             const x1 = ((i + 1) / BULBS) * 100;
-            return `${i === 0 ? 'M' : ''}${x0},0 Q${(x0 + x1) / 2},5 ${x1},0`;
+            // Each dip starts where the last one ended, so only the first needs a move-to.
+            return `${i === 0 ? `M${x0},0 ` : ''}Q${(x0 + x1) / 2},5 ${x1},0`;
           }).join(' ')}
           fill="none"
           stroke="#14532d"
