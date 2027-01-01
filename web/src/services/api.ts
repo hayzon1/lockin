@@ -221,8 +221,10 @@ export async function getInsights(periodId: string): Promise<Insight[]> {
 }
 
 // Calendar
-export async function getMonthView(periodId: string, year: number, month: number): Promise<CalendarMonth> {
-  const { data } = await api.get<ApiResponse<CalendarMonth>>(`/calendar/month?periodId=${periodId}&year=${year}&month=${month}`);
+// periodId is optional: without it the grid still shows every past run.
+export async function getMonthView(periodId: string | undefined, year: number, month: number): Promise<CalendarMonth> {
+  const run = periodId ? `periodId=${periodId}&` : '';
+  const { data } = await api.get<ApiResponse<CalendarMonth>>(`/calendar/month?${run}year=${year}&month=${month}`);
   return data.data;
 }
 

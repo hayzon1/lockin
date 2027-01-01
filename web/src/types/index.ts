@@ -141,8 +141,8 @@ export interface CalendarMonth {
   year: number;
   month: number;
   monthName: string;
-  periodId: string;
-  periodName: string;
+  periodId: string | null;
+  periodName: string | null;
   days: CalendarDay[];
 }
 
