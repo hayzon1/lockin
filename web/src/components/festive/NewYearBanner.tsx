@@ -47,7 +47,7 @@ export default function NewYearBanner({ year, nickname, userKey }: Props) {
               Welcome to <span className="ny-gold-text">{year}</span>, {nickname}.
             </p>
             <p className="mt-0.5 text-xs sm:text-sm text-zinc-400">
-              New year, same mission. Every check-in this week starts your {year} streak.
+              New year, same mission. Every check-in this week sets the tone for {year}.
             </p>
           </div>
           <button
