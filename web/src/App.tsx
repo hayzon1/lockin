@@ -11,6 +11,7 @@ import WhatsNewQuit, { markWhatsNewSeen, whatsNewSeen } from './components/onboa
 import InstallGate, { shouldAskToInstall } from './components/onboarding/InstallGate';
 import LandingPage from './pages/LandingPage';
 import AwardsPage from './pages/AwardsPage';
+import AwardWatcher from './components/luxe/AwardWatcher';
 import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
 import GoalsPage from './pages/GoalsPage';
@@ -136,6 +137,7 @@ function MainApp() {
         }}
       />
     )}
+    <AwardWatcher />
     <AppLayout currentTab={currentTab} setCurrentTab={setCurrentTab}>
       {currentTab === 'dashboard' && (
         <DashboardPage

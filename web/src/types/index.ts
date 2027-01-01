@@ -146,21 +146,21 @@ export interface CalendarMonth {
   days: CalendarDay[];
 }
 
-export interface AwardItem {
-  days: number; // 7, 14, 30, 60 or 90 full days
-  earnedOn: string; // the day the count was reached
-  seen: boolean;
-}
-
-export interface RunAwards {
+// One habit run and its trophy. The run's length picks the trophy; it is earned when
+// the run's last day is over with an overall completion of at least 50%.
+export interface RunAward {
   periodId: string;
   periodName: string;
   status: PeriodStatus;
   startDate: string;
   endDate: string;
   totalDays: number;
-  fullDays: number;
-  awards: AwardItem[];
+  tier: number | null; // 7, 14, 21, 30, 60 or 90; null for runs under 7 days
+  score: number | null; // overall completion so far, as Analytics shows it
+  over: boolean;
+  earned: boolean;
+  daysLeft: number;
+  seen: boolean;
 }
 
 export interface ApiResponse<T> {
