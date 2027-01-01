@@ -3,6 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import TooTuffBadge from '../components/TooTuffBadge';
 import FestiveLights from '../components/festive/FestiveLights';
+import FestiveSky from '../components/festive/FestiveSky';
+import RopeCorners from '../components/festive/RopeCorners';
+import SantaHat from '../components/festive/SantaHat';
 import NewYearBadge from '../components/festive/NewYearBadge';
 import NewYearBanner from '../components/festive/NewYearBanner';
 import NewYearGreeting from '../components/festive/NewYearGreeting';
@@ -56,10 +59,12 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
     : baseNavItems;
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
+    <div className="isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
       {festiveYear && (
         <>
+          <FestiveSky />
           <FestiveLights />
+          <RopeCorners />
           <NewYearGreeting year={festiveYear} nickname={nickname} userKey={userKey} />
         </>
       )}
@@ -68,8 +73,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         <div>
           <div className="flex items-center justify-between px-2 py-3 mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-600 dark:text-emerald-400">
+              <div className="relative p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-600 dark:text-emerald-400">
                 <Target className="w-5 h-5" />
+                {festiveYear && <SantaHat className="absolute -top-3.5 -right-3 w-7 h-7 rotate-12" />}
               </div>
               <div>
                 <h1 className="flex items-center text-base font-bold tracking-tight text-zinc-900 dark:text-white">
@@ -143,8 +149,9 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         {/* Mobile Header */}
         <header className={`md:hidden flex items-center justify-between px-4 pb-4 ${festiveYear ? 'pt-[calc(env(safe-area-inset-top)+1.75rem)]' : 'pt-[calc(env(safe-area-inset-top)+0.75rem)]'} border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30`}>
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
+            <div className="relative p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
+              {festiveYear && <SantaHat className="absolute -top-3 -right-2.5 w-6 h-6 rotate-12" />}
             </div>
             <span className="flex items-center font-bold text-sm tracking-tight text-zinc-900 dark:text-white">
               LOCKIN

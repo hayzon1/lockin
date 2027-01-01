@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { celebrate } from './celebrate';
+import SantaHat from './SantaHat';
 import { readFlag, setFlag } from './season';
 
 interface Props {
@@ -68,8 +69,9 @@ export default function NewYearGreeting({ year, nickname, userKey }: Props) {
           ))}
 
           <div className="relative">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-300">
+            <div className="relative mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-300">
               <Sparkles className="h-6 w-6" />
+              <SantaHat className="absolute -top-5 -right-4 w-9 h-9 rotate-12" />
             </div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-300/90">Happy New Year</p>
             <p className="ny-gold-text mt-1 text-7xl font-black leading-none tracking-tight">{year}</p>
