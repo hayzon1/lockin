@@ -23,6 +23,7 @@ import {
   Sun,
   Moon,
   Lock,
+  MoreHorizontal,
 } from 'lucide-react';
 
 export type TabId = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
@@ -59,6 +60,12 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
   const navItems = user?.role === 'ADMIN'
     ? [...baseNavItems, { id: 'admin' as const, label: 'Admin', icon: ShieldAlert }]
     : baseNavItems;
+
+  // Phones show four tabs and tuck the rest under More.
+  const MAIN_MOBILE: TabId[] = ['dashboard', 'periods', 'tasks', 'goals'];
+  const mainItems = navItems.filter((i) => MAIN_MOBILE.includes(i.id));
+  const moreItems = navItems.filter((i) => !MAIN_MOBILE.includes(i.id));
+  const [moreOpen, setMoreOpen] = React.useState(false);
 
   return (
     <div className="isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
@@ -190,26 +197,71 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-lg flex items-center gap-0.5 overflow-x-auto py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 z-40">
-        {navItems.map((item) => {
+      {/* Mobile Bottom Navigation Bar: four main tabs plus More, so nothing sits off-screen */}
+      {moreOpen && (
+        <div className="md:hidden fixed inset-0 z-[60]" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
+          <div
+            className="absolute left-2 right-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2 shadow-2xl grid grid-cols-3 gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {moreItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setCurrentTab(item.id);
+                    setMoreOpen(false);
+                  }}
+                  className={`flex flex-col items-center gap-1 py-3 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-lg flex items-center py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 z-[60]">
+        {mainItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => setCurrentTab(item.id)}
-              className={`flex-1 min-w-[62px] flex flex-col items-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors shrink-0 ${
+              onClick={() => {
+                setCurrentTab(item.id);
+                setMoreOpen(false);
+              }}
+              className={`flex-1 flex flex-col items-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
                 isActive
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon className="w-5 h-5 shrink-0" />
               <span className="whitespace-nowrap leading-tight">{item.label}</span>
             </button>
           );
         })}
+        <button
+          onClick={() => setMoreOpen((v) => !v)}
+          className={`flex-1 flex flex-col items-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
+            moreOpen || moreItems.some((i) => i.id === currentTab)
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'
+          }`}
+        >
+          <MoreHorizontal className="w-5 h-5 shrink-0" />
+          <span className="whitespace-nowrap leading-tight">More</span>
+        </button>
       </nav>
     </div>
   );
