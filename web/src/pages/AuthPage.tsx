@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FestiveBackdrop from '../components/festive/FestiveBackdrop';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import * as api from '../services/api';
@@ -184,6 +185,7 @@ export default function AuthPage({ initialMode = 'login', onBack }: AuthPageProp
     <div className="lk-app isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-zinc-900 dark:text-zinc-100 relative transition-colors duration-200">
       <div aria-hidden="true" className="lk-aurora" />
       <div aria-hidden="true" className="lk-grain" />
+      <FestiveBackdrop />
       {onBack && (
         <button
           type="button"
