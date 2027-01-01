@@ -324,7 +324,9 @@ button:hover > .lk-liquid:not(.is-active)::before { opacity: 0.95; }
   from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.lk-page { animation: lk-page 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* 'backwards' so nothing is left applied after it ends: a leftover transform would
+   trap fixed pop-ups inside the page area. */
+.lk-page { animation: lk-page 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 
 /* Champagne hairline divider */
 .lk-app .lk-hairline {
@@ -335,4 +337,93 @@ button:hover > .lk-liquid:not(.is-active)::before { opacity: 0.95; }
 @media (prefers-reduced-motion: reduce) {
   .lk-page { animation: none; }
   .lk-aurora { animation: none !important; }
+}
+
+/* ------------------------------------------------------------------
+   Phase 2 moments: check-in lock, light sweep, day complete bloom,
+   jewel grid. Heavy easing throughout, nothing bounces.
+   ------------------------------------------------------------------ */
+.lk-lock { display: inline-flex; flex-shrink: 0; color: rgb(161 161 170); }
+.lk-lock-track { stroke: rgb(161 161 170 / 0.35); }
+.lk-lock-ring { stroke: var(--jewel); transition: stroke-dashoffset 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.lk-lock-shackle {
+  stroke: currentColor;
+  transform: translateY(-1.8px);
+  transition: transform 0.18s cubic-bezier(0.7, 0, 0.9, 0.4) 0s, stroke 0.3s ease;
+}
+.lk-lock-body { fill: rgb(161 161 170 / 0.55); transition: fill 0.3s ease 0.45s; }
+.lk-lock.is-done { color: var(--jewel); }
+.lk-lock.is-done .lk-lock-shackle {
+  transform: translateY(0);
+  transition: transform 0.16s cubic-bezier(0.7, 0, 0.9, 0.4) 0.55s, stroke 0.3s ease 0.45s;
+}
+.lk-lock.is-done .lk-lock-body { fill: var(--jewel); }
+
+@keyframes lk-sweep { to { transform: translateX(120%); } }
+.lk-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / 0.55) 50%, transparent 75%);
+  animation: lk-sweep 0.95s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards;
+}
+.dark .lk-sweep { background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / 0.14) 50%, transparent 75%); }
+
+@keyframes lk-bloom-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lk-bloom-glow {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes lk-bloom-text {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.lk-bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  background: rgb(9 9 11 / 0.62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: lk-bloom-in 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+  transition: opacity 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  cursor: pointer;
+}
+.lk-bloom.is-leaving { opacity: 0; }
+.lk-bloom-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(120vw, 60rem);
+  height: min(120vw, 60rem);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(110 231 183 / 0.45), rgb(16 185 129 / 0.18) 45%, transparent 72%);
+  animation: lk-bloom-glow 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  pointer-events: none;
+}
+.lk-bloom-text { position: relative; max-width: 32rem; animation: lk-bloom-text 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s both; }
+
+/* Jewel grid: cells look like cut gems, the strongest days glow, today pulses gold. */
+.lk-gem {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 45%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -2px 5px rgb(0 0 0 / 0.12);
+}
+.lk-gem-4 { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 5px rgb(0 0 0 / 0.15), 0 0 16px -3px rgb(16 185 129 / 0.7); }
+@keyframes lk-today {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(212 176 114 / 0.55); }
+  50% { box-shadow: 0 0 0 5px rgb(212 176 114 / 0); }
+}
+.lk-today { outline: 1.5px solid rgb(212 176 114 / 0.8); outline-offset: -1.5px; animation: lk-today 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-lock-ring, .lk-lock-shackle, .lk-lock-body { transition: none !important; }
+  .lk-sweep { display: none; }
+  .lk-bloom, .lk-bloom-glow, .lk-bloom-text, .lk-today { animation: none; }
 }
