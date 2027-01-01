@@ -47,17 +47,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ny-gold-text, .ny-bulb, .ny-star, .ny-pop { animation: none; }
 }
-@keyframes ny-chase { to { stroke-dashoffset: -21; } }
-@keyframes ny-swing {
-  0%, 100% { transform: rotate(-5deg); }
-  50% { transform: rotate(5deg); }
-}
-.ny-rope-glow { filter: drop-shadow(0 0 3px #fbbf24) drop-shadow(0 0 7px rgba(251, 191, 36, 0.55)); }
-.ny-rope-chase { animation: ny-chase 1.2s linear infinite; }
-.ny-swing { animation: ny-swing 3.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .ny-rope-chase, .ny-swing { animation: none; }
-}
 
 /* ------------------------------------------------------------------
    Lifted look: soft glow behind the app, frosted glass panels and

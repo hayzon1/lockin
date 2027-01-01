@@ -4,7 +4,7 @@ import { useTheme } from '../context/ThemeContext';
 import TooTuffBadge from '../components/TooTuffBadge';
 import FestiveLights from '../components/festive/FestiveLights';
 import FestiveSky from '../components/festive/FestiveSky';
-import RopeCorners from '../components/festive/RopeCorners';
+import FestiveFireworks from '../components/festive/FestiveFireworks';
 import SantaHat from '../components/festive/SantaHat';
 import NewYearBadge from '../components/festive/NewYearBadge';
 import NewYearBanner from '../components/festive/NewYearBanner';
@@ -74,7 +74,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         <>
           <FestiveSky />
           <FestiveLights />
-          <RopeCorners />
+          <FestiveFireworks />
           <NewYearGreeting year={festiveYear} nickname={nickname} userKey={userKey} />
         </>
       )}
