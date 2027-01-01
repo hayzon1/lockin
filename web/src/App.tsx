@@ -11,6 +11,7 @@ import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
 import GoalsPage from './pages/GoalsPage';
 import PeriodsPage from './pages/PeriodsPage';
+import QuitPage from './pages/QuitPage';
 import CalendarPage from './pages/CalendarPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
@@ -29,7 +30,7 @@ const queryClient = new QueryClient({
 
 type AuthMode = 'login' | 'register';
 
-type NavTab = 'dashboard' | 'tasks' | 'goals' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
+type NavTab = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
 
 function MainApp() {
   const { user, loading } = useAuth();
@@ -105,6 +106,7 @@ function MainApp() {
       {currentTab === 'goals' && (
         <GoalsPage onNavigateToDashboard={() => setCurrentTab('dashboard')} />
       )}
+      {currentTab === 'quit' && <QuitPage />}
       {currentTab === 'periods' && <PeriodsPage />}
       {currentTab === 'calendar' && <CalendarPage />}
       {currentTab === 'analytics' && <AnalyticsPage />}

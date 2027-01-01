@@ -22,9 +22,10 @@ import {
   ShieldAlert,
   Sun,
   Moon,
+  Lock,
 } from 'lucide-react';
 
-export type TabId = 'dashboard' | 'tasks' | 'goals' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
+export type TabId = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'settings' | 'admin';
 
 interface AppLayoutProps {
   currentTab: TabId;
@@ -49,6 +50,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
     { id: 'periods' as const, label: 'Daily Habit', icon: Target },
     { id: 'tasks' as const, label: 'Tasks', icon: CheckSquare },
     { id: 'goals' as const, label: 'Goals', icon: Compass },
+    { id: 'quit' as const, label: 'Quit', icon: Lock },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
