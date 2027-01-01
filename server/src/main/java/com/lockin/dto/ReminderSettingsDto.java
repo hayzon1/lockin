@@ -14,5 +14,7 @@ public record ReminderSettingsDto(
         String prayerCity,
         String prayerCountry,
         boolean taskEnabled,
-        String taskDigestTime
+        String taskDigestTime,
+        String wakeTime,
+        String sleepTime
 ) {}

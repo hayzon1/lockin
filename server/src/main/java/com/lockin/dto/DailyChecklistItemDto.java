@@ -22,6 +22,15 @@ public class DailyChecklistItemDto {
     private java.util.List<Integer> doneSlots = new java.util.ArrayList<>();
     /** Names of the ticks, for example Fajr, Dhuhr, Asr, Maghrib, Isha. Empty when they have no names. */
     private java.util.List<String> checkpoints = new java.util.ArrayList<>();
+    /** OFF, AUTO or CUSTOM. */
+    private String reminderMode = "OFF";
+    /** The user's own reminder times when reminderMode is CUSTOM. */
+    private java.util.List<String> reminderTimes = new java.util.ArrayList<>();
+
+    public String getReminderMode() { return reminderMode; }
+    public void setReminderMode(String reminderMode) { this.reminderMode = reminderMode; }
+    public java.util.List<String> getReminderTimes() { return reminderTimes; }
+    public void setReminderTimes(java.util.List<String> reminderTimes) { this.reminderTimes = reminderTimes; }
 
     public DailyChecklistItemDto() {}
 

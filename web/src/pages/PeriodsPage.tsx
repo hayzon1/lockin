@@ -21,7 +21,7 @@ export default function PeriodsPage() {
   const [periodDesc, setPeriodDesc] = useState('');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [presetDays, setPresetDays] = useState<number>(30);
-  const [initialHabits, setInitialHabits] = useState(['', '', '']);
+  const [initialHabits, setInitialHabits] = useState([{ name: '', times: 1 }, { name: '', times: 1 }, { name: '', times: 1 }]);
   const [error, setError] = useState<string | null>(null);
   const [finishOld, setFinishOld] = useState(true);
   const [carryOver, setCarryOver] = useState(true);
@@ -148,7 +148,7 @@ export default function PeriodsPage() {
     setPeriodName('');
     setPeriodDesc('');
     setPresetDays(30);
-    setInitialHabits(['', '', '']);
+    setInitialHabits([{ name: '', times: 1 }, { name: '', times: 1 }, { name: '', times: 1 }]);
     setError(null);
   };
 
@@ -161,28 +161,30 @@ export default function PeriodsPage() {
     { label: '90 Days', days: 90, desc: 'Quarterly focus' },
   ];
 
-  const handleHabitChange = (index: number, val: string) => {
+  const handleHabitChange = (index: number, patch: Partial<{ name: string; times: number }>) => {
     const updated = [...initialHabits];
-    updated[index] = val;
+    updated[index] = { ...updated[index], ...patch };
     setInitialHabits(updated);
   };
 
   const handleAddHabitSlot = () => {
-    setInitialHabits([...initialHabits, '']);
+    setInitialHabits([...initialHabits, { name: '', times: 1 }]);
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const validHabits = initialHabits.map((h) => h.trim()).filter((h) => h.length > 0);
+    const validHabits = initialHabits
+      .map((h) => ({ name: h.name.trim(), targetCount: h.times > 1 ? h.times : undefined }))
+      .filter((h) => h.name.length > 0);
 
     createMutation.mutate({
       name: periodName.trim(),
       description: periodDesc.trim() || undefined,
       startDate,
       presetDays,
-      habitNames: validHabits.length > 0 ? validHabits : undefined,
+      habits: validHabits.length > 0 ? validHabits : undefined,
       completeActive: activePeriod ? finishOld : undefined,
       carryOverHabits: activePeriod && finishOld ? carryOver : undefined,
     });
@@ -551,14 +553,17 @@ export default function PeriodsPage() {
                 </label>
                 <div className="space-y-2">
                   {initialHabits.map((h, i) => (
-                    <input
-                      key={i}
-                      type="text"
-                      placeholder={`Habit #${i + 1} (e.g. Morning Workout)`}
-                      value={h}
-                      onChange={(e) => handleHabitChange(i, e.target.value)}
-                      className="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
+                    <div key={i} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder={`Habit #${i + 1} (e.g. Drink water)`}
+                        value={h.name}
+                        onChange={(e) => handleHabitChange(i, { name: e.target.value })}
+                        className="flex-1 min-w-0 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                      <CountInput size="xs" value={h.times} onChange={(n) => handleHabitChange(i, { times: n })} />
+                      <span className="text-[10px] text-zinc-500 shrink-0">x/day</span>
+                    </div>
                   ))}
                 </div>
                 <button

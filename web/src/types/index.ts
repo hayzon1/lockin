@@ -70,6 +70,9 @@ export interface DailyChecklistItem {
   doneSlots: number[];
   /** Names of the ticks, for example Fajr, Dhuhr, Asr, Maghrib, Isha. */
   checkpoints: string[];
+  /** Reminders: OFF, AUTO (spread across the waking day) or CUSTOM (reminderTimes). */
+  reminderMode?: 'OFF' | 'AUTO' | 'CUSTOM';
+  reminderTimes?: string[];
 }
 
 export interface DailyChecklist {

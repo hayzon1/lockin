@@ -60,6 +60,17 @@ public class PushController {
         return ResponseEntity.ok(ApiResponse.success(reminderService.save(principal.getId(), request), "Reminder saved"));
     }
 
+    /** Reminders for one habit: off, spread across the waking day, or the user's own times. */
+    @PutMapping("/habits/{habitId}/reminder")
+    public ResponseEntity<ApiResponse<HabitReminderDtos.HabitReminderDto>> setHabitReminder(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable java.util.UUID habitId,
+            @RequestBody HabitReminderDtos.HabitReminderRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                reminderService.setHabitReminder(principal.getId(), habitId, request.mode(), request.times()), "Reminder saved"));
+    }
+
     @PostMapping("/test")
     public ResponseEntity<ApiResponse<Integer>> test(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(reminderService.sendTest(principal.getId()), "Test sent"));

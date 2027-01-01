@@ -112,6 +112,8 @@ public class DailyTrackingService {
                     item.setTargetCount(h.getTargetCount());
                     item.setCheckpoints(new ArrayList<>(h.getCheckpointList()));
                     item.setDoneSlots(new ArrayList<>(slotsByHabit.getOrDefault(h.getId(), List.of())));
+                    item.setReminderMode(h.getReminderMode());
+                    item.setReminderTimes(new ArrayList<>(HabitReminderSchedule.format(HabitReminderSchedule.parse(h.getReminderTimes()))));
                     return item;
                 })
                 .toList();

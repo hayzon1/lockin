@@ -83,7 +83,8 @@ public class ReminderService {
         ReminderSettingsEntity s = settingsRepository.findById(userId).orElseGet(() -> new ReminderSettingsEntity(userId));
         return new ReminderSettingsDto(s.isEnabled(), s.getReminderTime(), s.getTimeZone(), pushService.hasDevice(userId),
                 s.isHabitEnabled(), s.isStoryEnabled(), s.getStoryTime(), s.isLessonEnabled(), s.getLessonTime(),
-                s.isPrayerEnabled(), s.getPrayerCity(), s.getPrayerCountry(), s.isTaskEnabled(), s.getTaskDigestTime());
+                s.isPrayerEnabled(), s.getPrayerCity(), s.getPrayerCountry(), s.isTaskEnabled(), s.getTaskDigestTime(),
+                s.getWakeTime(), s.getSleepTime());
     }
 
     public ReminderSettingsDto save(UUID userId, ReminderSettingsRequest req) {
@@ -120,6 +121,11 @@ public class ReminderService {
             s.setTaskDigestTime(req.taskDigestTime());
             s.setTaskDigestLastSent(null);
         }
+        if (req.wakeTime() != null) s.setWakeTime(req.wakeTime());
+        if (req.sleepTime() != null) s.setSleepTime(req.sleepTime());
+        if (!LocalTime.parse(s.getWakeTime()).isBefore(LocalTime.parse(s.getSleepTime()))) {
+            throw new AppException("Your wake-up time has to be before your bedtime", HttpStatus.BAD_REQUEST);
+        }
         if (s.isPrayerEnabled() && (s.getPrayerCity() == null || s.getPrayerCountry() == null)) {
             throw new AppException("Add your city and country for prayer times", HttpStatus.BAD_REQUEST);
         }
@@ -151,6 +157,7 @@ public class ReminderService {
             if (s.isLessonEnabled()) run("lesson", s, () -> handleLesson(s, user));
             if (s.isTaskEnabled()) run("task", s, () -> handleTasks(s, user));
             if (s.isPrayerEnabled()) run("prayer", s, () -> handlePrayer(s));
+            run("habit reminders", s, () -> handleHabitReminders(s));
             try {
                 Instant due = nextDueFor(s, nowI);
                 if (due.isBefore(next)) next = due;
@@ -172,6 +179,7 @@ public class ReminderService {
         if (s.isStoryEnabled())  best = min(best, slot(now, s.getStoryTime(), s.getStoryLastSent()));
         if (s.isLessonEnabled()) best = min(best, slot(now, s.getLessonTime(), s.getLessonLastSent()));
         if (s.isTaskEnabled())   best = min(best, slot(now, s.getTaskDigestTime(), s.getTaskDigestLastSent()));
+        best = min(best, nextHabitReminder(s, now));
         if (s.isPrayerEnabled() && s.getPrayerCity() != null && s.getPrayerCountry() != null) {
             var day = prayerTimesService.forDay(s.getPrayerCity(), s.getPrayerCountry(), today);
             Set<String> sent = today.equals(s.getPrayerSentDate()) && s.getPrayerSent() != null
@@ -368,6 +376,133 @@ public class ReminderService {
         // Sent, or nothing left to remind about: either way, once a day is enough.
         s.setLastSentDate(today);
         settingsRepository.save(s);
+    }
+
+    // ---- Reminders for single habits ----
+
+    /** A habit reminder is sent within this many minutes of its time; later ones (after a restart) are skipped. */
+    private static final int HABIT_WINDOW_MINUTES = 30;
+
+    @org.springframework.transaction.annotation.Transactional
+    public com.lockin.dto.HabitReminderDtos.HabitReminderDto setHabitReminder(UUID userId, UUID habitId, String mode, java.util.List<String> times) {
+        com.lockin.entity.HabitEntity h = habitRepository.findByIdAndUserId(habitId, userId)
+                .orElseThrow(() -> new AppException("Habit not found", HttpStatus.NOT_FOUND));
+        if (h.getPeriod().getStatus() == com.lockin.entity.PeriodStatus.COMPLETED) {
+            throw new AppException("This habit's run is finished, so it has no reminders.", HttpStatus.CONFLICT);
+        }
+        String m = mode == null ? HabitReminderSchedule.OFF : mode.trim().toUpperCase();
+        if (!java.util.List.of(HabitReminderSchedule.OFF, HabitReminderSchedule.AUTO, HabitReminderSchedule.CUSTOM).contains(m)) {
+            throw new AppException("Reminder must be off, automatic or your own times", HttpStatus.BAD_REQUEST);
+        }
+        ReminderSettingsEntity s = settingsRepository.findById(userId).orElseGet(() -> new ReminderSettingsEntity(userId));
+        if (!HabitReminderSchedule.OFF.equals(m) && (!s.isEnabled() || !pushService.hasDevice(userId))) {
+            throw new AppException("Turn on notifications in Settings first, then set habit reminders.", HttpStatus.BAD_REQUEST);
+        }
+        if (HabitReminderSchedule.CUSTOM.equals(m)) {
+            java.util.List<String> given = times == null ? java.util.List.of() : times;
+            if (given.size() > HabitReminderSchedule.MAX_TIMES) {
+                throw new AppException("Up to " + HabitReminderSchedule.MAX_TIMES + " reminders a day per habit", HttpStatus.BAD_REQUEST);
+            }
+            for (String t : given) {
+                if (t == null || !t.trim().matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
+                    throw new AppException("Times must look like 07:30", HttpStatus.BAD_REQUEST);
+                }
+            }
+            java.util.List<LocalTime> parsed = HabitReminderSchedule.parse(String.join(",", given));
+            if (parsed.isEmpty()) throw new AppException("Add at least one time", HttpStatus.BAD_REQUEST);
+            h.setReminderTimes(String.join(",", HabitReminderSchedule.format(parsed)));
+        }
+        h.setReminderMode(m);
+        // The list of times may have changed, so today's "already handled" marks no longer line up.
+        h.setReminderSentDate(null);
+        h.setReminderSent(null);
+        habitRepository.save(h);
+        wake();
+        return reminderDto(h, s);
+    }
+
+    private com.lockin.dto.HabitReminderDtos.HabitReminderDto reminderDto(com.lockin.entity.HabitEntity h, ReminderSettingsEntity s) {
+        return new com.lockin.dto.HabitReminderDtos.HabitReminderDto(
+                h.getReminderMode(),
+                HabitReminderSchedule.format(HabitReminderSchedule.parse(h.getReminderTimes())),
+                HabitReminderSchedule.format(HabitReminderSchedule.times(h.getReminderMode(), h.getReminderTimes(),
+                        h.getTargetCount(), s.getWakeTime(), s.getSleepTime())));
+    }
+
+    private java.util.List<LocalTime> scheduleFor(com.lockin.entity.HabitEntity h, ReminderSettingsEntity s) {
+        return HabitReminderSchedule.times(h.getReminderMode(), h.getReminderTimes(), h.getTargetCount(), s.getWakeTime(), s.getSleepTime());
+    }
+
+    private static Set<Integer> handledToday(com.lockin.entity.HabitEntity h, LocalDate today) {
+        Set<Integer> out = new HashSet<>();
+        if (!today.equals(h.getReminderSentDate()) || h.getReminderSent() == null || h.getReminderSent().isBlank()) return out;
+        for (String p : h.getReminderSent().split(",")) {
+            try {
+                out.add(Integer.parseInt(p.trim()));
+            } catch (NumberFormatException ignored) {
+                // skip
+            }
+        }
+        return out;
+    }
+
+    /** How many ticks are done today: all of them once the habit is complete. */
+    private int ticksToday(com.lockin.entity.HabitEntity h, LocalDate today) {
+        if (!completionRepository.findByHabitIdInAndCompletionDate(Set.of(h.getId()), today).isEmpty()) return h.getTargetCount();
+        if (h.getTargetCount() <= 1) return 0;
+        return habitProgressService.slotsFor(java.util.List.of(h), today).getOrDefault(h.getId(), java.util.List.of()).size();
+    }
+
+    /**
+     * Each habit with reminders on gets a push at each of its times, but only when the user is behind:
+     * by reminder i of n, about target * (i+1) / n ticks should be done. On track means no buzz.
+     */
+    private void handleHabitReminders(ReminderSettingsEntity s) {
+        java.util.List<com.lockin.entity.HabitEntity> habits = habitRepository.findWithRemindersOn(s.getUserId());
+        if (habits.isEmpty()) return;
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(s.getTimeZone()));
+        LocalDate today = now.toLocalDate();
+        for (com.lockin.entity.HabitEntity h : habits) {
+            if (!dailyTrackingService.isHabitEligibleOnDate(h, today)) continue;
+            java.util.List<LocalTime> times = scheduleFor(h, s);
+            Set<Integer> handled = handledToday(h, today);
+            boolean changed = false;
+            for (int i = 0; i < times.size(); i++) {
+                if (handled.contains(i)) continue;
+                long past = Duration.between(today.atTime(times.get(i)), now.toLocalDateTime()).toMinutes();
+                if (past < 0) continue;
+                handled.add(i);
+                changed = true;
+                if (past > HABIT_WINDOW_MINUTES) continue; // missed while the server slept: skip quietly
+                int target = Math.max(1, h.getTargetCount());
+                int expected = (int) Math.ceil(target * (i + 1) / (double) times.size());
+                int done = ticksToday(h, today);
+                if (done >= expected) continue; // on track, stay quiet
+                String[] msg = NotificationCopy.habitNudge(h.getName(), done, target);
+                pushService.sendToUser(s.getUserId(), msg[0], msg[1], "/", "lockin-habit-" + h.getId());
+            }
+            if (changed) {
+                h.setReminderSentDate(today);
+                h.setReminderSent(handled.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+                habitRepository.save(h);
+            }
+        }
+    }
+
+    /** The next habit reminder still to go off today, or the first one tomorrow. */
+    private Instant nextHabitReminder(ReminderSettingsEntity s, ZonedDateTime now) {
+        Instant best = now.toInstant().plus(SAFETY_RECHECK);
+        LocalDate today = now.toLocalDate();
+        for (com.lockin.entity.HabitEntity h : habitRepository.findWithRemindersOn(s.getUserId())) {
+            java.util.List<LocalTime> times = scheduleFor(h, s);
+            Set<Integer> handled = handledToday(h, today);
+            for (int i = 0; i < times.size(); i++) {
+                ZonedDateTime at = today.atTime(times.get(i)).atZone(now.getZone());
+                if (!handled.contains(i) && at.isAfter(now)) best = min(best, at.toInstant());
+            }
+            if (!times.isEmpty()) best = min(best, today.plusDays(1).atTime(times.get(0)).atZone(now.getZone()).toInstant());
+        }
+        return best;
     }
 
     public int sendTest(UUID userId) {

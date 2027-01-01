@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CountInput from '../components/CountInput';
+import HabitReminderSheet from '../components/HabitReminderSheet';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { DailyChecklist, DailyChecklistItem } from '../types';
@@ -14,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { haptic, jewelFor } from '../components/luxe/jewel';
 import {
   CheckCircle2,
+  Bell,
   Circle,
   Plus,
   TrendingUp,
@@ -52,6 +54,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const [newHabitTimes, setNewHabitTimes] = useState(1);
   const [salahAdded, setSalahAdded] = useState(false);
   const [editing, setEditing] = useState<DailyChecklistItem | null>(null);
+  const [reminderFor, setReminderFor] = useState<DailyChecklistItem | null>(null);
   const [editForm, setEditForm] = useState({ name: '', description: '', category: '', twoMinuteVersion: '', habitStackCue: '' });
 
   // Active Period
@@ -345,6 +348,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
 
   return (
     <div className="space-y-6">
+      {reminderFor && <HabitReminderSheet item={reminderFor} onClose={() => setReminderFor(null)} />}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditing(null)}>
           <form
@@ -583,6 +587,15 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                           </span>
                           <button
                             type="button"
+                            onClick={() => setReminderFor(item)}
+                            aria-label={`Reminders for ${item.name}`}
+                            title="Reminders"
+                            className={`cursor-pointer ${item.reminderMode && item.reminderMode !== 'OFF' ? 'text-emerald-500' : 'text-zinc-400 hover:text-emerald-500'}`}
+                          >
+                            <Bell className="w-3.5 h-3.5" fill={item.reminderMode && item.reminderMode !== 'OFF' ? 'currentColor' : 'none'} />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openEditHabit(item)}
                             aria-label={`Edit ${item.name}`}
                             className="text-[11px] text-zinc-400 hover:text-emerald-500 cursor-pointer"
@@ -693,7 +706,16 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
                       </span>
                     )}
                   </button>
-                  <span className="absolute top-1.5 right-2.5 flex gap-2">
+                  <span className="absolute top-1.5 right-2.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReminderFor(item)}
+                      aria-label={`Reminders for ${item.name}`}
+                      title="Reminders"
+                      className={`cursor-pointer ${item.reminderMode && item.reminderMode !== 'OFF' ? 'text-emerald-500' : 'text-zinc-400 hover:text-emerald-500'}`}
+                    >
+                      <Bell className="w-3 h-3" fill={item.reminderMode && item.reminderMode !== 'OFF' ? 'currentColor' : 'none'} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditHabit(item)}
