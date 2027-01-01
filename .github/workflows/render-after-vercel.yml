@@ -1,0 +1,24 @@
+# When Vercel finishes a production deploy, tell Render to deploy the server too.
+# Needs the repo secret RENDER_DEPLOY_HOOK (Render > lockin service > Settings > Deploy Hook).
+name: Deploy server after Vercel
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+jobs:
+  render:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       contains(github.event.deployment.environment, 'Production'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          SHA: ${{ github.event.deployment.sha || github.sha }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK secret is missing"; exit 1; fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render deploy started for $SHA"
