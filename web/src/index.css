@@ -19,3 +19,31 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* New Year festive extras (components/festive). Calm versions for reduced motion. */
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes ny-shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes ny-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.ny-gold-text {
+  background: linear-gradient(90deg, #f59e0b, #fde68a, #fbbf24, #fff7d6, #f59e0b);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ny-shimmer 4s linear infinite;
+}
+.ny-bulb { animation: ny-twinkle 1.8s ease-in-out infinite; }
+.ny-star { animation: ny-twinkle 2.4s ease-in-out infinite; }
+.ny-pop { animation: ny-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ny-gold-text, .ny-bulb, .ny-star, .ny-pop { animation: none; }
+}

@@ -2,6 +2,11 @@ import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import TooTuffBadge from '../components/TooTuffBadge';
+import FestiveLights from '../components/festive/FestiveLights';
+import NewYearBadge from '../components/festive/NewYearBadge';
+import NewYearBanner from '../components/festive/NewYearBanner';
+import NewYearGreeting from '../components/festive/NewYearGreeting';
+import { newYearSeason } from '../components/festive/season';
 import {
   Target,
   Compass,
@@ -27,6 +32,9 @@ interface AppLayoutProps {
 export default function AppLayout({ currentTab, setCurrentTab, children }: AppLayoutProps) {
   const { user, logout } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
+  const [festiveYear] = React.useState(() => newYearSeason());
+  const nickname = user?.fullName?.trim().split(/\s+/)[0] || 'friend';
+  const userKey = user?.id ?? user?.email ?? 'guest';
 
   const toggleQuickTheme = () => {
     const next = resolvedTheme === 'dark' ? 'light' : 'dark';
@@ -49,6 +57,12 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
+      {festiveYear && (
+        <>
+          <FestiveLights />
+          <NewYearGreeting year={festiveYear} nickname={nickname} userKey={userKey} />
+        </>
+      )}
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 border-r border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 p-5 shrink-0 justify-between transition-colors">
         <div>
@@ -58,7 +72,10 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
                 <Target className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-base font-bold tracking-tight text-zinc-900 dark:text-white">LOCKIN</h1>
+                <h1 className="flex items-center text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+                  LOCKIN
+                  {festiveYear && <NewYearBadge year={festiveYear} />}
+                </h1>
                 <p className="text-[11px] text-zinc-500 font-medium">Growth Calendar</p>
               </div>
             </div>
@@ -124,12 +141,15 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between px-4 pb-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30">
+        <header className={`md:hidden flex items-center justify-between px-4 pb-4 ${festiveYear ? 'pt-[calc(env(safe-area-inset-top)+1.75rem)]' : 'pt-[calc(env(safe-area-inset-top)+0.75rem)]'} border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30`}>
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
             </div>
-            <span className="font-bold text-sm tracking-tight text-zinc-900 dark:text-white">LOCKIN</span>
+            <span className="flex items-center font-bold text-sm tracking-tight text-zinc-900 dark:text-white">
+              LOCKIN
+              {festiveYear && <NewYearBadge year={festiveYear} />}
+            </span>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -155,6 +175,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         </header>
 
         <div className="p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto">
+          {festiveYear && <NewYearBanner year={festiveYear} nickname={nickname} userKey={userKey} />}
           {children}
           <TooTuffBadge className="mt-10 text-center" />
         </div>
