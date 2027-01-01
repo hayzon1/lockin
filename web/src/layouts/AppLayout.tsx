@@ -68,7 +68,8 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
   const [moreOpen, setMoreOpen] = React.useState(false);
 
   return (
-    <div className="isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
+    <div className="lk-app isolate min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors duration-200">
+      <div aria-hidden="true" className="lk-aurora" />
       {festiveYear && (
         <>
           <FestiveSky />
@@ -78,7 +79,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         </>
       )}
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 p-5 shrink-0 justify-between transition-colors">
+      <aside className="hidden md:flex flex-col w-64 border-r border-white/70 dark:border-white/[0.06] bg-white/55 dark:bg-zinc-900/30 backdrop-blur-xl shadow-[4px_0_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[4px_0_24px_-12px_rgba(0,0,0,0.6)] p-5 shrink-0 justify-between transition-colors">
         <div>
           <div className="flex items-center justify-between px-2 py-3 mb-6">
             <div className="flex items-center gap-3">
@@ -118,8 +119,8 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
                   onClick={() => setCurrentTab(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-white shadow-sm border border-zinc-200 dark:border-zinc-700/60'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40'
+                      ? 'bg-white/90 dark:bg-white/[0.07] text-zinc-900 dark:text-white shadow-md shadow-zinc-900/5 dark:shadow-black/40 border border-white dark:border-white/10'
+                      : 'border border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/[0.04]'
                   }`}
                 >
                   <Icon
@@ -156,7 +157,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
         {/* Mobile Header */}
-        <header className={`md:hidden flex items-center justify-between px-4 pb-4 ${festiveYear ? 'pt-[calc(env(safe-area-inset-top)+1.75rem)]' : 'pt-[calc(env(safe-area-inset-top)+0.75rem)]'} border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md sticky top-0 z-30`}>
+        <header className={`md:hidden flex items-center justify-between px-4 pb-4 ${festiveYear ? 'pt-[calc(env(safe-area-inset-top)+1.75rem)]' : 'pt-[calc(env(safe-area-inset-top)+0.75rem)]'} border-b border-white/70 dark:border-white/[0.06] bg-white/60 dark:bg-zinc-950/50 backdrop-blur-xl shadow-[0_8px_24px_-16px_rgba(15,23,42,0.25)] dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.8)] sticky top-0 z-30`}>
           <div className="flex items-center gap-2.5">
             <div className="relative p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400">
               <Target className="w-4 h-4" />
@@ -202,7 +203,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
         <div className="md:hidden fixed inset-0 z-[60]" onClick={() => setMoreOpen(false)}>
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
           <div
-            className="absolute left-2 right-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2 shadow-2xl grid grid-cols-3 gap-1"
+            className="absolute left-2 right-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 backdrop-blur-xl p-2 shadow-2xl grid grid-cols-3 gap-1"
             onClick={(e) => e.stopPropagation()}
           >
             {moreItems.map((item) => {
@@ -229,7 +230,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
           </div>
         </div>
       )}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-lg flex items-center py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 z-[60]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-white/70 dark:border-white/[0.06] bg-white/70 dark:bg-zinc-950/60 backdrop-blur-xl shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.25)] dark:shadow-[0_-8px_24px_-16px_rgba(0,0,0,0.8)] flex items-center py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 z-[60]">
         {mainItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;

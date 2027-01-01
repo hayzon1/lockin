@@ -58,3 +58,73 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ny-rope-chase, .ny-swing { animation: none; }
 }
+
+/* ------------------------------------------------------------------
+   Lifted look: soft glow behind the app, frosted glass panels and
+   layered shadows. Scoped to .lk-app (app shell and sign-in page) so
+   the landing page keeps its own design. Colours stay the same.
+   ------------------------------------------------------------------ */
+.lk-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 32rem at -5% -10%, rgb(16 185 129 / 0.14), transparent 60%),
+    radial-gradient(36rem 28rem at 105% 15%, rgb(20 184 166 / 0.10), transparent 60%),
+    radial-gradient(48rem 34rem at 55% 115%, rgb(16 185 129 / 0.09), transparent 60%);
+}
+.dark .lk-aurora {
+  background:
+    radial-gradient(46rem 34rem at -5% -10%, rgb(16 185 129 / 0.30), transparent 62%),
+    radial-gradient(40rem 30rem at 105% 10%, rgb(20 184 166 / 0.20), transparent 62%),
+    radial-gradient(34rem 26rem at 45% 45%, rgb(16 185 129 / 0.08), transparent 65%),
+    radial-gradient(52rem 36rem at 60% 115%, rgb(16 185 129 / 0.18), transparent 62%);
+}
+
+/* Main panels and cards */
+.lk-app :is(.rounded-2xl, .rounded-3xl).bg-white {
+  background-color: rgb(255 255 255 / 0.62);
+  border-color: rgb(255 255 255 / 0.75);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 12px 32px -14px rgb(15 23 42 / 0.18);
+}
+.dark .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white {
+  background-color: rgb(24 24 27 / 0.36);
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 20px 44px -22px rgb(0 0 0 / 0.75);
+}
+
+/* Tiles, inputs and wells inside panels */
+.lk-app .rounded-xl.bg-zinc-50 {
+  background-color: rgb(255 255 255 / 0.55);
+  border-color: rgb(228 228 231 / 0.7);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(15 23 42 / 0.03);
+}
+.dark .lk-app .rounded-xl.bg-zinc-50 {
+  background-color: rgb(9 9 11 / 0.38);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+/* Primary buttons get a soft green glow */
+.lk-app button.bg-emerald-600,
+.lk-app button.bg-emerald-500 {
+  box-shadow: 0 10px 24px -10px rgb(16 185 129 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.lk-app button.bg-emerald-600:hover,
+.lk-app button.bg-emerald-500:hover {
+  box-shadow: 0 14px 30px -10px rgb(16 185 129 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white { background-color: rgb(255 255 255 / 0.92); }
+  .dark .lk-app :is(.rounded-2xl, .rounded-3xl).bg-white { background-color: rgb(24 24 27 / 0.9); }
+}
