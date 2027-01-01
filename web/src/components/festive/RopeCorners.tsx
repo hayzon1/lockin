@@ -91,16 +91,18 @@ function Garland({ id }: { id: string }) {
 }
 
 export default function RopeCorners() {
+  // Only the two opposite corners: top left and bottom right.
+  // On phones the bottom one sits just above the tab bar.
   const corner = 'pointer-events-none fixed z-50 w-32 h-32 md:w-52 md:h-52';
   return (
     <div aria-hidden="true">
       <svg viewBox="0 0 200 200" className={`${corner} left-0 top-[env(safe-area-inset-top)]`} overflow="visible">
         <Garland id="tl" />
       </svg>
-      <svg viewBox="0 0 200 200" className={`${corner} right-0 top-[env(safe-area-inset-top)] -scale-x-100`} overflow="visible">
-        <Garland id="tr" />
-      </svg>
-      <svg viewBox="0 0 200 200" className={`${corner} hidden md:block right-0 bottom-0 -scale-x-100 -scale-y-100`}>
+      <svg
+        viewBox="0 0 200 200"
+        className={`${corner} right-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 -scale-x-100 -scale-y-100`}
+      >
         <Garland id="br" />
       </svg>
     </div>
