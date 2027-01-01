@@ -8,6 +8,8 @@ import StoryNudge from '../components/story/StoryNudge';
 import CheckLock from '../components/luxe/CheckLock';
 import Sweep from '../components/luxe/Sweep';
 import CompletionBloom from '../components/luxe/CompletionBloom';
+import Rituals, { EveningNudge } from '../components/luxe/Rituals';
+import { useAuth } from '../context/AuthContext';
 import { haptic, jewelFor } from '../components/luxe/jewel';
 import {
   CheckCircle2,
@@ -42,6 +44,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
   const { resolvedTheme } = useTheme();
   const [chartMode, setChartMode] = useState<'count' | 'percentage'>('percentage');
   const [bloom, setBloom] = useState(false);
+  const { user } = useAuth();
   const [twoMinMode, setTwoMinMode] = useState(false);
   const [newHabitName, setNewHabitName] = useState('');
   const [isAddingHabit, setIsAddingHabit] = useState(false);
@@ -464,6 +467,21 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
       />
 
       {bloom && <CompletionBloom onDone={() => setBloom(false)} />}
+      {checklist && growthData && (
+        <Rituals
+          name={user?.fullName?.trim().split(/\s+/)[0] ?? ''}
+          todayIso={todayIso}
+          dayNumber={Math.min(activePeriod.totalDays, Math.max(1, activePeriod.daysElapsed))}
+          totalDays={activePeriod.totalDays}
+          periodId={activePeriod.id}
+          eligible={checklist.eligibleCount}
+          completed={checklist.completedCount}
+          tomorrowHabits={checklist.habits.length}
+          tomorrowTasks={tomorrowTodosCount}
+          fullDays={growthData.filter((g) => !g.future && g.eligibleCount > 0 && g.completionPercentage === 100).length}
+        />
+      )}
+      <EveningNudge eligible={checklist?.eligibleCount ?? 0} completed={checklist?.completedCount ?? 0} />
 
       {/* Main Grid: Checklist & Quick Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
