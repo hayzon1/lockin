@@ -78,8 +78,8 @@ public class QuitService {
     @Transactional(readOnly = true)
     public StatusResponse status(UUID userId) {
         return vaults.findById(userId)
-                .map(v -> new StatusResponse(true, isLocked(v) ? v.getLockedUntil() : null))
-                .orElse(new StatusResponse(false, null));
+                .map(v -> new StatusResponse(true, isLocked(v) ? v.getLockedUntil() : null, v.getPinLength()))
+                .orElse(new StatusResponse(false, null, null));
     }
 
     @Transactional
@@ -89,6 +89,7 @@ public class QuitService {
         }
         QuitVaultEntity vault = new QuitVaultEntity(userId, passwordEncoder.encode(validPin(pin)));
         vault.setPinChangedAt(nowMillis());
+        vault.setPinLength(pin.length());
         return issue(vaults.save(vault));
     }
 
@@ -115,6 +116,7 @@ public class QuitService {
         }
         vault.setFailedAttempts(0);
         vault.setLockedUntil(null);
+        if (vault.getPinLength() == null) vault.setPinLength(pin.length()); // older PINs learn their length here
         return issue(vaults.save(vault));
     }
 
@@ -129,6 +131,7 @@ public class QuitService {
         QuitVaultEntity vault = vaults.findById(userId).orElseGet(() -> new QuitVaultEntity(userId, hash));
         vault.setPinHash(hash);
         vault.setPinChangedAt(nowMillis());
+        vault.setPinLength(newPin.length());
         vault.setFailedAttempts(0);
         vault.setLockedUntil(null);
         return issue(vaults.save(vault));

@@ -25,6 +25,10 @@ public class QuitVaultEntity {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    // Number of digits in the PIN; null for PINs set before this was stored.
+    @Column(name = "pin_length")
+    private Integer pinLength;
+
     public QuitVaultEntity() {}
 
     public QuitVaultEntity(UUID userId, String pinHash) {
@@ -42,4 +46,6 @@ public class QuitVaultEntity {
     public void setFailedAttempts(int failedAttempts) { this.failedAttempts = failedAttempts; }
     public Instant getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
+    public Integer getPinLength() { return pinLength; }
+    public void setPinLength(Integer pinLength) { this.pinLength = pinLength; }
 }

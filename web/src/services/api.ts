@@ -535,6 +535,7 @@ export async function sendTestPush(): Promise<void> {
 export interface QuitStatus {
   hasPin: boolean;
   lockedUntil: string | null;
+  pinLength: number | null; // null for older PINs until their next correct unlock
 }
 
 export interface QuitUnlock {

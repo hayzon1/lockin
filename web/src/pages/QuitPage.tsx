@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { QuitHabit, QuitUnlock } from '../services/api';
@@ -59,6 +59,7 @@ export default function QuitPage() {
       <LockScreen
         hasPin={!!statusQuery.data?.hasPin}
         lockedUntil={statusQuery.data?.lockedUntil ?? null}
+        pinLength={statusQuery.data?.pinLength ?? null}
         onUnlocked={onUnlocked}
         refreshStatus={() => statusQuery.refetch()}
       />
@@ -73,11 +74,13 @@ export default function QuitPage() {
 function LockScreen({
   hasPin,
   lockedUntil,
+  pinLength,
   onUnlocked,
   refreshStatus,
 }: {
   hasPin: boolean;
   lockedUntil: string | null;
+  pinLength: number | null;
   onUnlocked: (r: QuitUnlock) => void;
   refreshStatus: () => void;
 }) {
@@ -87,6 +90,8 @@ function LockScreen({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [shake, setShake] = useState(false);
+  const pinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMode(hasPin ? 'unlock' : 'setup'), [hasPin]);
 
@@ -100,8 +105,13 @@ function LockScreen({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // Unlock checks itself as you type (see tryUnlock); Enter only helps older PINs of unknown length.
+    if (mode === 'unlock') {
+      if (!loading && !pinLength && pin.length >= 4) tryUnlock(pin);
+      return;
+    }
     setError(null);
-    if (mode !== 'unlock' && pin !== confirm) {
+    if (pin !== confirm) {
       setError('The PINs do not match.');
       return;
     }
@@ -111,18 +121,12 @@ function LockScreen({
     }
     setLoading(true);
     try {
-      const r =
-        mode === 'setup'
-          ? await api.setQuitPin(pin)
-          : mode === 'reset'
-          ? await api.resetQuitPin(password, pin)
-          : await api.unlockQuit(pin);
+      const r = mode === 'setup' ? await api.setQuitPin(pin) : await api.resetQuitPin(password, pin);
       refreshStatus();
       onUnlocked(r);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
       setPin('');
-      if (mode === 'unlock') refreshStatus();
     } finally {
       setLoading(false);
     }
@@ -132,6 +136,42 @@ function LockScreen({
     mode === 'unlock' && lockedUntil && new Date(lockedUntil).getTime() > Date.now()
       ? `Too many wrong PINs. Try again after ${new Date(lockedUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
       : null;
+
+  // Unlock checks the PIN by itself: the moment the last digit goes in, no button.
+  const tryUnlock = async (value: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api.unlockQuit(value);
+      refreshStatus();
+      onUnlocked(r);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setPin('');
+      setShake(true);
+      window.setTimeout(() => setShake(false), 450);
+      if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+      refreshStatus();
+      window.setTimeout(() => pinRef.current?.focus(), 0);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mode !== 'unlock' || loading || lockedMsg) return;
+    if (pinLength) {
+      if (pin.length === pinLength) tryUnlock(pin);
+      return;
+    }
+    // Older PINs don't have a known length yet: check once typing pauses.
+    if (pin.length < 4) return;
+    const t = window.setTimeout(() => tryUnlock(pin), 800);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin, mode, pinLength]);
+
+  const dots = Math.max(pinLength ?? 4, pin.length);
 
   return (
     <div className="max-w-sm mx-auto pt-6 sm:pt-12">
@@ -170,20 +210,58 @@ function LockScreen({
           </div>
         )}
 
-        <div>
-          <label className={label}>{mode === 'unlock' ? 'PIN' : 'New PIN (4 to 6 digits)'}</label>
-          <input
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            autoFocus
-            required
-            value={pin}
-            onChange={(e) => setPin(cleanPin(e.target.value))}
-            placeholder="••••"
-            className={pinInput}
-          />
-        </div>
+        {mode === 'unlock' ? (
+          <div className="py-2">
+            {/* The real input is invisible on top of the dots, so the number pad opens and paste works. */}
+            <label className="relative block cursor-text" aria-label="PIN">
+              <input
+                ref={pinRef}
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
+                autoFocus
+                disabled={loading || !!lockedMsg}
+                value={pin}
+                onChange={(e) => {
+                  setError(null);
+                  setPin(cleanPin(e.target.value));
+                }}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-text"
+              />
+              <div className={`flex items-center justify-center gap-3.5 py-3 ${shake ? 'lk-shake' : ''}`} aria-hidden="true">
+                {Array.from({ length: dots }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`h-3.5 w-3.5 rounded-full border transition-all duration-150 ${
+                      error && !pin
+                        ? 'border-rose-500/70'
+                        : i < pin.length
+                        ? 'bg-emerald-500 border-emerald-500 scale-110'
+                        : 'border-zinc-300 dark:border-zinc-600'
+                    }`}
+                  />
+                ))}
+              </div>
+            </label>
+            <p className="h-4 text-center text-[11px] text-zinc-500">{loading ? 'Checking...' : lockedMsg ? '' : 'Enter your PIN'}</p>
+          </div>
+        ) : (
+          <div>
+            <label className={label}>New PIN (4 to 6 digits)</label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              required
+              value={pin}
+              onChange={(e) => setPin(cleanPin(e.target.value))}
+              placeholder="••••"
+              className={pinInput}
+            />
+          </div>
+        )}
 
         {mode !== 'unlock' && (
           <div>
@@ -201,10 +279,12 @@ function LockScreen({
           </div>
         )}
 
-        <button type="submit" disabled={loading || !!lockedMsg} className={primaryBtn}>
-          <LockOpen className="w-4 h-4" />
-          {loading ? 'Checking...' : mode === 'setup' ? 'Set PIN and open' : mode === 'reset' ? 'Save new PIN' : 'Unlock'}
-        </button>
+        {mode !== 'unlock' && (
+          <button type="submit" disabled={loading} className={primaryBtn}>
+            <LockOpen className="w-4 h-4" />
+            {loading ? 'Checking...' : mode === 'setup' ? 'Set PIN and open' : 'Save new PIN'}
+          </button>
+        )}
 
         {mode === 'unlock' && (
           <button
