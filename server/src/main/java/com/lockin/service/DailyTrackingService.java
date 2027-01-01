@@ -146,7 +146,7 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot check habits for a completed habit run", HttpStatus.BAD_REQUEST);
+            throw new AppException("\"" + period.getName() + "\" is finished, so its days are locked and can't be ticked or unticked.", HttpStatus.CONFLICT);
         }
 
         if (date.isBefore(period.getStartDate()) || date.isAfter(period.getEndDate())) {
@@ -192,7 +192,7 @@ public class DailyTrackingService {
 
         TrackingPeriodEntity period = habit.getPeriod();
         if (period.getStatus() == PeriodStatus.COMPLETED) {
-            throw new AppException("Cannot uncheck habits for a completed habit run", HttpStatus.BAD_REQUEST);
+            throw new AppException("\"" + period.getName() + "\" is finished, so its days are locked and can't be ticked or unticked.", HttpStatus.CONFLICT);
         }
 
         int target = habit.getTargetCount();

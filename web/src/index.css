@@ -497,6 +497,10 @@ button:hover > .lk-liquid:not(.is-active)::before { opacity: 0.95; }
 }
 
 /* LOCKIN Awards stage: spotlights, floor glow, sparkles and a spinning trophy. */
+/* App-wide pop-ups (components/Toaster). */
+@keyframes lk-toast-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.lk-toast { animation: lk-toast-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .lk-toast { animation: none; } }
 /* Quit PIN: a short shake when the PIN is wrong. */
 @keyframes lk-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .lk-shake { animation: lk-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }

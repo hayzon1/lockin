@@ -82,6 +82,7 @@ export default function AdminPage() {
   const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 
   const deleteMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: ({ id, email }: { id: string; email: string }) => api.adminDeleteUser(id, email),
     onSuccess: (_d, v) => {
       setToDelete(null);
@@ -93,6 +94,7 @@ export default function AdminPage() {
   });
 
   const scheduleMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: (ids: string[]) => api.scheduleUserDeletion(ids),
     onSuccess: (r) => {
       setConfirmSchedule(false);
@@ -107,6 +109,7 @@ export default function AdminPage() {
   });
 
   const cancelMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: (id: string) => api.cancelUserDeletion(id),
     onSuccess: refreshUsers,
     onError: (e) => setNotice(errorText(e)),

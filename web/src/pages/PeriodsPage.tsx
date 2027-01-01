@@ -32,6 +32,7 @@ export default function PeriodsPage() {
   });
 
   const createMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: api.createPeriod,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['periods'] });
@@ -67,6 +68,7 @@ export default function PeriodsPage() {
   };
 
   const editMutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: async (v: NonNullable<typeof editing>) => {
       await api.updatePeriod(v.id, { name: v.name, description: v.description });
       if (v.locked) return;
