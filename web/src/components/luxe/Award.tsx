@@ -262,7 +262,7 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string): Promis
   g.fillStyle = '#e6cc9a';
   g.fillText(name || 'You', W / 2, 1100);
   mono(prettyDate(todayIso), 1170, 'rgba(161,161,170,0.9)', 20);
-  mono('Created by TOO TUFF · Bulletproof mindset', 1270, 'rgba(161,161,170,0.7)', 16);
+  mono('TOO TUFF / BULLETPROOF MINDSET', 1270, 'rgba(161,161,170,0.7)', 16);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
 }

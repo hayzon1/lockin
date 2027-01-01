@@ -57,7 +57,7 @@ final class EmailTemplates {
                 + intro + "\n\n"
                 + button + ": " + link + "\n\n"
                 + note + "\n\n"
-                + "LOCKIN, created by TOO TUFF. Bulletproof mindset.";
+                + "TOO TUFF / BULLETPROOF MINDSET";
         return new Email(subject, html, text);
     }
 
@@ -111,7 +111,7 @@ final class EmailTemplates {
             </td></tr>
             <tr><td align="center" style="padding:24px 4px 0;font-family:FONT;font-size:12px;line-height:1.7;color:#a1a1aa;">
               LOCKIN &middot; Consistency over perfection<br>
-              Created by TOO TUFF &middot; Bulletproof mindset
+              TOO TUFF / BULLETPROOF MINDSET
             </td></tr>
             </table>
             </td></tr>

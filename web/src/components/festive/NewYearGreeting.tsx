@@ -89,7 +89,7 @@ export default function NewYearGreeting({ year, nickname, userKey }: Props) {
               Lock in {year}
             </button>
             <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-600">
-              LOCKIN · Created by TOO TUFF
+              TOO TUFF / BULLETPROOF MINDSET
             </p>
           </div>
         </div>
