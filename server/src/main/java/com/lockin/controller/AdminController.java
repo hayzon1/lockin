@@ -39,6 +39,33 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(users, "Registered users list"));
     }
 
+    @DeleteMapping("/users/{userId}")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID userId,
+            @RequestBody Map<String, String> body
+    ) {
+        adminService.deleteUser(principal, userId, body.get("confirmEmail"));
+        return ResponseEntity.ok(ApiResponse.success(null, "Account deleted"));
+    }
+
+    @PostMapping("/users/deletion-schedule")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> scheduleDeletion(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody Map<String, List<UUID>> body
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(adminService.scheduleDeletion(principal, body.get("userIds"))));
+    }
+
+    @DeleteMapping("/users/{userId}/deletion-schedule")
+    public ResponseEntity<ApiResponse<Void>> cancelDeletion(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable UUID userId
+    ) {
+        adminService.cancelDeletion(principal, userId);
+        return ResponseEntity.ok(ApiResponse.success(null, "Deletion cancelled"));
+    }
+
     @PatchMapping("/users/{userId}/role")
     public ResponseEntity<ApiResponse<Void>> updateUserRole(
             @AuthenticationPrincipal UserPrincipal principal,

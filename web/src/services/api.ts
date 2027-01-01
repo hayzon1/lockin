@@ -271,6 +271,21 @@ export async function updateUserRole(userId: string, role: string): Promise<void
   await api.patch(`/admin/users/${userId}/role`, { role });
 }
 
+// Deletes an account straight away. The admin has to type the account's email to confirm.
+export async function adminDeleteUser(userId: string, confirmEmail: string): Promise<void> {
+  await api.delete(`/admin/users/${userId}`, { data: { confirmEmail } });
+}
+
+// Emails each inactive account and deletes it after the notice period unless they sign in.
+export async function scheduleUserDeletion(userIds: string[]): Promise<{ scheduled: number; skipped: number }> {
+  const { data } = await api.post<ApiResponse<{ scheduled: number; skipped: number }>>('/admin/users/deletion-schedule', { userIds });
+  return data.data;
+}
+
+export async function cancelUserDeletion(userId: string): Promise<void> {
+  await api.delete(`/admin/users/${userId}/deletion-schedule`);
+}
+
 // Long-Term Goals & Atomic Habits Coach
 export async function getCoachStatus(): Promise<CoachStatus> {
   const { data } = await api.get<ApiResponse<CoachStatus>>('/goals/coach-status');

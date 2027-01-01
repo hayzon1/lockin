@@ -177,6 +177,8 @@ export interface AdminUserItem {
   totalHabitsCount: number;
   totalCompletionsCount: number;
   currentStreak: number;
+  lastActiveAt: string | null;
+  deletionScheduledAt: string | null;
 }
 
 export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';

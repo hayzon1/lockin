@@ -43,6 +43,19 @@ final class EmailTemplates {
                 "This link works once and expires in 15 minutes. If you did not ask for it, ignore this email. Nobody can sign in without it.");
     }
 
+    static Email deletionNotice(String link, String date) {
+        return build(
+                "Your LOCKIN account will be deleted on " + date,
+                "Sign in before " + date + " to keep it.",
+                "We miss you",
+                "We haven't seen you on LOCKIN in a while, so your account is set to be deleted on " + date
+                        + ", along with its habits and history.",
+                "Keep my account",
+                link,
+                "Signing in before " + date + " keeps your account and cancels this. Want a copy of your data first? "
+                        + "Sign in and use Export in Settings. If you're done with LOCKIN, you don't need to do anything.");
+    }
+
     private static Email build(String subject, String preheader, String heading, String intro,
                                String button, String link, String note) {
         String html = LAYOUT

@@ -66,6 +66,14 @@ public class EmailService {
         deliver(email, EmailTemplates.passwordReset(link), link, "password reset");
     }
 
+    /** Tells an inactive user their account will be deleted on the given day unless they sign in. */
+    public void sendDeletionNotice(String email, java.time.Instant deleteOn) {
+        String date = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH)
+                .withZone(java.time.ZoneId.of("Africa/Lagos"))
+                .format(deleteOn);
+        deliver(email, EmailTemplates.deletionNotice(baseUrl, date), baseUrl, "deletion notice");
+    }
+
     public void sendLoginLinkEmail(String email, String rawToken) {
         String link = baseUrl + "/?login=" + rawToken;
         deliver(email, EmailTemplates.loginLink(link), link, "sign-in link");

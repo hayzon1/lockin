@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import Sheet from '../components/Sheet';
+import type { AdminUserItem } from '../types';
 import {
   ShieldAlert,
   Users,
@@ -12,12 +15,46 @@ import {
   UserCheck,
   ShieldCheck,
   Filter,
+  Trash2,
+  Clock,
+  UserX,
 } from 'lucide-react';
+
+// Keep in step with AdminService.INACTIVE_DAYS and NOTICE_DAYS on the server.
+const INACTIVE_DAYS = 90;
+const NOTICE_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function daysSince(iso: string | null): number | null {
+  return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS) : null;
+}
+
+function lastActiveLabel(iso: string | null): string {
+  const d = daysSince(iso);
+  if (d === null) return 'Never';
+  if (d <= 0) return 'Today';
+  if (d === 1) return 'Yesterday';
+  if (d < 30) return `${d} days ago`;
+  if (d < 365) return `${Math.floor(d / 30)} mo ago`;
+  return `${Math.floor(d / 365)} yr ago`;
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+type ActivityFilter = 'ALL' | 'INACTIVE' | 'SCHEDULED';
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'USER'>('ALL');
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>('ALL');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmSchedule, setConfirmSchedule] = useState(false);
+  const [toDelete, setToDelete] = useState<AdminUserItem | null>(null);
+  const [typedEmail, setTypedEmail] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { user: me } = useAuth();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['adminStats'],
@@ -38,15 +75,76 @@ export default function AdminPage() {
     },
   });
 
+  const refreshUsers = () => {
+    queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+    queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+  };
+  const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+
+  const deleteMutation = useMutation({
+    mutationFn: ({ id, email }: { id: string; email: string }) => api.adminDeleteUser(id, email),
+    onSuccess: (_d, v) => {
+      setToDelete(null);
+      setTypedEmail('');
+      setNotice(`Deleted ${v.email}.`);
+      refreshUsers();
+    },
+    onError: (e) => setActionError(errorText(e)),
+  });
+
+  const scheduleMutation = useMutation({
+    mutationFn: (ids: string[]) => api.scheduleUserDeletion(ids),
+    onSuccess: (r) => {
+      setConfirmSchedule(false);
+      setSelected(new Set());
+      setNotice(
+        `${r.scheduled} account${r.scheduled === 1 ? '' : 's'} emailed and set to be deleted in ${NOTICE_DAYS} days` +
+          (r.skipped ? `. ${r.skipped} skipped (admin, already scheduled or active recently).` : '.')
+      );
+      refreshUsers();
+    },
+    onError: (e) => setActionError(errorText(e)),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => api.cancelUserDeletion(id),
+    onSuccess: refreshUsers,
+    onError: (e) => setNotice(errorText(e)),
+  });
+
+  const isInactive = (u: AdminUserItem) => (daysSince(u.lastActiveAt) ?? 0) >= INACTIVE_DAYS;
+  // Who can be scheduled: inactive, not an admin, not you, not already scheduled.
+  const canSchedule = (u: AdminUserItem) =>
+    isInactive(u) && u.role !== 'ADMIN' && u.id !== me?.id && !u.deletionScheduledAt;
+  const canDelete = (u: AdminUserItem) => u.role !== 'ADMIN' && u.id !== me?.id;
+
+  const inactiveCount = users.filter(isInactive).length;
+  const scheduledCount = users.filter((u) => u.deletionScheduledAt).length;
+
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
       u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (u.fullName && u.fullName.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    const matchesActivity =
+      activityFilter === 'ALL' ||
+      (activityFilter === 'INACTIVE' && isInactive(u)) ||
+      (activityFilter === 'SCHEDULED' && !!u.deletionScheduledAt);
 
-    return matchesSearch && matchesRole;
+    return matchesSearch && matchesRole && matchesActivity;
   });
+
+  const selectable = filteredUsers.filter(canSchedule);
+  const allSelected = selectable.length > 0 && selectable.every((u) => selected.has(u.id));
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map((u) => u.id)));
 
   const formatGender = (gender: string | null) => {
     if (!gender) return 'Unspecified';
@@ -207,14 +305,60 @@ export default function AdminPage() {
                 <option value="USER">Standard Users</option>
               </select>
             </div>
+
+            {/* Activity Filter */}
+            <div className="flex items-center gap-1.5 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-2.5 py-2 sm:py-1.5">
+              <Clock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
+              <select
+                value={activityFilter}
+                onChange={(e) => {
+                  setActivityFilter(e.target.value as ActivityFilter);
+                  setSelected(new Set());
+                }}
+                className="bg-transparent text-xs text-zinc-700 dark:text-zinc-300 focus:outline-none cursor-pointer w-full sm:w-auto"
+              >
+                <option value="ALL">Any activity</option>
+                <option value="INACTIVE">Inactive {INACTIVE_DAYS}+ days ({inactiveCount})</option>
+                <option value="SCHEDULED">Set to be deleted ({scheduledCount})</option>
+              </select>
+            </div>
           </div>
         </div>
+
+        {notice && (
+          <div className="mx-5 mt-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">✕</button>
+          </div>
+        )}
+
+        {activityFilter === 'INACTIVE' && (
+          <div className="mx-5 mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-800 dark:text-amber-200">
+            <span>
+              These accounts haven't used LOCKIN in {INACTIVE_DAYS}+ days. Pick the ones to clear out: each gets an email and
+              has {NOTICE_DAYS} days to sign in before the account is deleted.
+            </span>
+            <button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => { setActionError(null); setConfirmSchedule(true); }}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-zinc-950 font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <UserX className="w-3.5 h-3.5" /> Warn and schedule ({selected.size})
+            </button>
+          </div>
+        )}
 
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-zinc-50 dark:bg-zinc-950/50 text-zinc-500 dark:text-zinc-400 uppercase text-[10px] tracking-wider border-b border-zinc-200 dark:border-zinc-800">
               <tr>
+                {activityFilter === 'INACTIVE' && (
+                  <th className="pl-5 py-3 w-8">
+                    <input type="checkbox" aria-label="Select all" checked={allSelected} disabled={selectable.length === 0} onChange={toggleAll} className="accent-amber-500 cursor-pointer" />
+                  </th>
+                )}
                 <th className="px-5 py-3">User</th>
                 <th className="px-5 py-3">Demographics</th>
                 <th className="px-5 py-3">Role</th>
@@ -222,19 +366,32 @@ export default function AdminPage() {
                 <th className="px-5 py-3">Active Habit Run</th>
                 <th className="px-5 py-3">Habits / Checks</th>
                 <th className="px-5 py-3">Registered</th>
+                <th className="px-5 py-3">Last active</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200/80 dark:divide-zinc-800/60 text-zinc-700 dark:text-zinc-300">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-8 text-center text-zinc-500">
+                  <td colSpan={activityFilter === 'INACTIVE' ? 10 : 9} className="px-5 py-8 text-center text-zinc-500">
                     No users match your current filter.
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors">
+                    {activityFilter === 'INACTIVE' && (
+                      <td className="pl-5 py-3.5 w-8">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${u.email}`}
+                          checked={selected.has(u.id)}
+                          disabled={!canSchedule(u)}
+                          onChange={() => toggle(u.id)}
+                          className="accent-amber-500 cursor-pointer disabled:opacity-30"
+                        />
+                      </td>
+                    )}
                     {/* User info */}
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-zinc-900 dark:text-white">{u.fullName || 'No name'}</div>
@@ -306,16 +463,48 @@ export default function AdminPage() {
                       })}
                     </td>
 
+                    {/* Last active, and a pending deletion */}
+                    <td className="px-5 py-3.5 text-[11px]">
+                      <span className={isInactive(u) ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500'}>
+                        {lastActiveLabel(u.lastActiveAt)}
+                      </span>
+                      {u.deletionScheduledAt && (
+                        <span className="mt-1 flex items-center gap-1.5 text-[10px] text-rose-600 dark:text-rose-400">
+                          Deletes {shortDate(u.deletionScheduledAt)}
+                          <button
+                            type="button"
+                            onClick={() => cancelMutation.mutate(u.id)}
+                            disabled={cancelMutation.isPending}
+                            className="underline underline-offset-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      )}
+                    </td>
+
                     {/* Actions */}
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-5 py-3.5">
+                      <div className="flex flex-col items-end gap-1.5">
                       <button
                         onClick={() => handleRoleToggle(u.id, u.role)}
                         disabled={updateRoleMutation.isPending}
-                        className="px-2.5 py-1 rounded-lg text-[10px] font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                        className="whitespace-nowrap px-2.5 py-1 rounded-lg text-[10px] font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                         title={u.role === 'ADMIN' ? 'Demote to USER' : 'Promote to ADMIN'}
                       >
                         {u.role === 'ADMIN' ? 'Demote' : 'Make Admin'}
                       </button>
+                      {canDelete(u) && (
+                        <button
+                          type="button"
+                          onClick={() => { setActionError(null); setTypedEmail(''); setToDelete(u); }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          title="Delete this account now"
+                        >
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </button>
+                      )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -324,6 +513,109 @@ export default function AdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Delete one account now */}
+      {toDelete && (
+        <Sheet
+          title="Delete this account?"
+          icon={<Trash2 className="w-5 h-5 text-rose-500" />}
+          onClose={() => setToDelete(null)}
+          scrollKey={actionError}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setActionError(null);
+            deleteMutation.mutate({ id: toDelete.id, email: typedEmail.trim() });
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setToDelete(null)}
+                className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={deleteMutation.isPending || typedEmail.trim().toLowerCase() !== toDelete.email.toLowerCase()}
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete for good'}
+              </button>
+            </>
+          }
+        >
+          {actionError && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">{actionError}</div>
+          )}
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+            <span className="font-semibold text-zinc-900 dark:text-white">{toDelete.fullName || toDelete.email}</span> and all of
+            their habit runs, check-ins, goals, tasks and stories will be deleted right now. They won't get an email, and this
+            can't be undone.
+          </p>
+          <p className="text-xs text-zinc-500">
+            Use this for spam or abuse. For people who've just gone quiet, use the Inactive filter instead so they get a warning first.
+          </p>
+          <label className="block">
+            <span className="block text-xs text-zinc-600 dark:text-zinc-400 mb-1.5">
+              Type <span className="font-mono text-zinc-900 dark:text-zinc-100">{toDelete.email}</span> to confirm
+            </span>
+            <input
+              value={typedEmail}
+              onChange={(e) => setTypedEmail(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="w-full bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-300 dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-rose-500"
+            />
+          </label>
+        </Sheet>
+      )}
+
+      {/* Warn the selected inactive accounts */}
+      {confirmSchedule && (
+        <Sheet
+          title={`Warn ${selected.size} account${selected.size === 1 ? '' : 's'}?`}
+          icon={<UserX className="w-5 h-5 text-amber-500" />}
+          onClose={() => setConfirmSchedule(false)}
+          scrollKey={actionError}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setActionError(null);
+            scheduleMutation.mutate([...selected]);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmSchedule(false)}
+                className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={scheduleMutation.isPending}
+                className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                {scheduleMutation.isPending ? 'Sending...' : 'Send warnings'}
+              </button>
+            </>
+          }
+        >
+          {actionError && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">{actionError}</div>
+          )}
+          <ul className="space-y-2 text-sm text-zinc-600 dark:text-zinc-300">
+            <li>Each person gets an email saying their account will be deleted on{' '}
+              <span className="font-semibold text-zinc-900 dark:text-white">{shortDate(new Date(Date.now() + NOTICE_DAYS * DAY_MS).toISOString())}</span>.
+            </li>
+            <li>If they sign in before then, nothing happens and their account stays.</li>
+            <li>If they don't, it's deleted that night with everything in it.</li>
+            <li>You can cancel any of them from the "Set to be deleted" filter.</li>
+          </ul>
+        </Sheet>
+      )}
     </div>
   );
 }
