@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import CountInput from '../components/CountInput';
+import Sheet from '../components/Sheet';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import {
@@ -310,15 +311,33 @@ export default function PeriodsPage() {
 
       {/* Edit Period Modal */}
       {editing && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (editing.name.trim()) editMutation.mutate(editing);
-            }}
-            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <h3 className="text-base font-bold text-zinc-900 dark:text-white">Edit habit run</h3>
+        <Sheet
+          title="Edit habit run"
+          onClose={() => setEditing(null)}
+          scrollKey={editError}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (editing.name.trim()) editMutation.mutate(editing);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editMutation.isPending}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer"
+              >
+                Save
+              </button>
+            </>
+          }
+        >
             {editError && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">
                 {editError}
@@ -394,50 +413,42 @@ export default function PeriodsPage() {
                 </div>
               )}
             </div>
-            <div className="flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={editMutation.isPending}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl cursor-pointer"
-              >
-                Save
-              </button>
-            </div>
-          </form>
-        </div>
+        </Sheet>
       )}
 
       {/* Create Period Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-base font-bold text-zinc-900 dark:text-white">New Habit Run</h3>
-              </div>
-              <button
-                onClick={() => { setShowCreateModal(false); resetForm(); }}
-                className="text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 text-sm cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
+        <Sheet
+          title="New Habit Run"
+          icon={<Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+          onClose={() => { setShowCreateModal(false); resetForm(); }}
+          onSubmit={handleSubmit}
+          scrollKey={error}
+          footer={
+            <>
+                <button
+                  type="button"
+                  onClick={() => { setShowCreateModal(false); resetForm(); }}
+                  className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createMutation.isPending}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl shadow cursor-pointer disabled:opacity-50"
+                >
+                  {createMutation.isPending ? 'Creating...' : 'Create Habit Run'}
+                </button>
+            </>
+          }
+        >
             {error && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs rounded-xl">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1">
                   Period Name *
@@ -557,25 +568,7 @@ export default function PeriodsPage() {
                 </button>
               </div>
 
-              <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => { setShowCreateModal(false); resetForm(); }}
-                  className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-semibold rounded-xl shadow cursor-pointer disabled:opacity-50"
-                >
-                  {createMutation.isPending ? 'Creating...' : 'Create Habit Run'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );
