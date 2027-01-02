@@ -160,9 +160,8 @@ public class TodoTaskService {
         return overdue.size();
     }
 
-    @Transactional
     /** Deletes several of the user's tasks at once. Ids that aren't theirs are ignored. */
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public int deleteTasks(UserPrincipal principal, java.util.List<UUID> taskIds) {
         if (taskIds == null || taskIds.isEmpty()) return 0;
         if (taskIds.size() > 1000) throw new AppException("Delete at most 1000 tasks at a time", HttpStatus.BAD_REQUEST);
