@@ -1,3 +1,5 @@
 node_modules
 dist
 vite.preview.config.ts
+.ny-preview
+tsconfig.tsbuildinfo

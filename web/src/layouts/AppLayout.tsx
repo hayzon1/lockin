@@ -63,7 +63,7 @@ export default function AppLayout({ currentTab, setCurrentTab, children }: AppLa
     { id: 'quit' as const, label: 'Quit', icon: Lock },
     { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
     { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
-    { id: 'awards' as const, label: 'Awards', icon: Trophy },
+    { id: 'awards' as const, label: 'Rank', icon: Trophy },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 
