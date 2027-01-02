@@ -423,6 +423,11 @@ export async function deleteTodo(taskId: string): Promise<void> {
   await api.delete(`/todos/${taskId}`);
 }
 
+export async function deleteTodos(ids: string[]): Promise<number> {
+  const { data } = await api.post<ApiResponse<{ deletedCount: number }>>('/todos/bulk-delete', { ids });
+  return data.data.deletedCount;
+}
+
 // Learning plans
 export async function getLearningPlan(goalId: string): Promise<LearningPlan | null> {
   const { data } = await api.get<ApiResponse<LearningPlan | null>>(`/goals/${goalId}/learning-plan`);

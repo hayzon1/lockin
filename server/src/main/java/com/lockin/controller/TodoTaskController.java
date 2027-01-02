@@ -93,6 +93,16 @@ public class TodoTaskController {
         ));
     }
 
+    @PostMapping("/bulk-delete")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> deleteTasks(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody Map<String, List<UUID>> body
+    ) {
+        int deleted = todoTaskService.deleteTasks(principal, body.get("ids"));
+        return ResponseEntity.ok(ApiResponse.success(Map.of("deletedCount", deleted),
+                "Deleted " + deleted + " task" + (deleted == 1 ? "" : "s")));
+    }
+
     @DeleteMapping("/{taskId}")
     public ResponseEntity<ApiResponse<Void>> deleteTask(
             @AuthenticationPrincipal UserPrincipal principal,

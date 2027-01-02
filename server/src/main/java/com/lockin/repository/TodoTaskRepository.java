@@ -15,4 +15,6 @@ public interface TodoTaskRepository extends JpaRepository<TodoTaskEntity, UUID> 
     List<TodoTaskEntity> findByUserIdOrderByDueDateAscCompletedAscDisplayOrderAscCreatedAtAsc(UUID userId);
     List<TodoTaskEntity> findByGoalIdAndUserId(UUID goalId, UUID userId);
     Optional<TodoTaskEntity> findByIdAndUserId(UUID id, UUID userId);
+
+    List<TodoTaskEntity> findByIdInAndUserId(java.util.Collection<UUID> ids, UUID userId);
 }
