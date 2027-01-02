@@ -52,8 +52,9 @@ api.interceptors.response.use(
 );
 
 // Auth
+// The first request after the server has been idle can take a while (it wakes up), so allow for it.
 export async function getSession(): Promise<SessionResponse> {
-  const { data } = await api.get<ApiResponse<SessionResponse>>('/auth/session');
+  const { data } = await api.get<ApiResponse<SessionResponse>>('/auth/session', { timeout: 100000 });
   return data.data;
 }
 

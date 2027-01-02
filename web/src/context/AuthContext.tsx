@@ -5,6 +5,9 @@ import * as api from '../services/api';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  /** The server could not be reached to check the session (not the same as being signed out). */
+  sessionError: boolean;
+  retrySession: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (
     email: string,
@@ -24,8 +27,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
 
   const checkSession = async () => {
+    setSessionError(false);
     try {
       const session = await api.getSession();
       if (session.authenticated && session.user) {
@@ -33,11 +38,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setUser(null);
       }
-    } catch {
-      setUser(null);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      // No answer or a server error: we don't know if they're signed in, so don't show
+      // them the signed-out landing page. Let them retry instead.
+      if (status === undefined || status >= 500) {
+        setSessionError(true);
+      } else {
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const retrySession = () => {
+    setLoading(true);
+    checkSession();
   };
 
   useEffect(() => {
@@ -87,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithLink, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, sessionError, retrySession, login, loginWithLink, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

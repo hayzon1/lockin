@@ -22,7 +22,7 @@ import CalendarPage from './pages/CalendarPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
 import AdminPage from './pages/AdminPage';
-import { Target } from 'lucide-react';
+import StartupScreen from './components/StartupScreen';
 
 // Every failed action shows a pop-up with the server's reason, so nothing fails silently.
 // A mutation that already shows its error inside the page sets meta.inlineError;
@@ -59,7 +59,7 @@ type AuthMode = 'login' | 'register';
 type NavTab = 'dashboard' | 'tasks' | 'goals' | 'quit' | 'periods' | 'calendar' | 'analytics' | 'awards' | 'settings' | 'admin';
 
 function MainApp() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionError, retrySession } = useAuth();
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   // Email verification links (?token=...) go straight to AuthPage, which handles them.
   const [authMode, setAuthMode] = useState<AuthMode | null>(() =>
@@ -100,16 +100,8 @@ function MainApp() {
     setCurrentTab(goTo ?? 'dashboard');
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col items-center justify-center transition-colors">
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-emerald-600 dark:text-emerald-400 mb-4 animate-pulse">
-          <Target className="w-8 h-8" />
-        </div>
-        <p className="text-xs text-zinc-500 font-mono tracking-wider uppercase">Loading LOCKIN...</p>
-      </div>
-    );
-  }
+  if (loading) return <StartupScreen />;
+  if (sessionError) return <StartupScreen failed onRetry={retrySession} />;
 
   if (!user) {
     if (authMode) {
