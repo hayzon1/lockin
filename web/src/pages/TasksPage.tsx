@@ -1,4 +1,6 @@
 import { useState, FormEvent, useMemo } from 'react';
+import Sheet from '../components/Sheet';
+import { toast } from '../lib/toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import { TaskPriority, TodoTask } from '../types';
@@ -17,9 +19,10 @@ import {
   Compass,
   Sparkles,
   RotateCcw,
+  History,
 } from 'lucide-react';
 
-type PlannerView = 'today' | 'tomorrow' | 'upcoming' | 'custom';
+type PlannerView = 'past' | 'today' | 'tomorrow' | 'upcoming' | 'custom';
 
 function toLocalIso(date: Date): string {
   const y = date.getFullYear();
@@ -38,6 +41,8 @@ function formatFriendlyDate(iso: string, todayIso: string, tomorrowIso: string):
   if (iso === todayIso) return 'Today';
   if (iso === tomorrowIso) return 'Tomorrow';
   const [y, m, d] = iso.split('-').map(Number);
+  const [ty, tm, td] = todayIso.split('-').map(Number);
+  if (new Date(ty, tm - 1, td - 1).getTime() === new Date(y, m - 1, d).getTime()) return 'Yesterday';
   const dt = new Date(y, m - 1, d);
   return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
@@ -136,6 +141,27 @@ export default function TasksPage() {
     onSuccess: invalidateTodos,
   });
 
+  // Past days: pick tasks and delete them in one go.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => api.deleteTodos(ids),
+    onSuccess: (n) => {
+      invalidateTodos();
+      setSelected(new Set());
+      setSelecting(false);
+      setConfirmBulk(false);
+      toast.success(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}.`);
+    },
+  });
+  const toggleSelected = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
+
   const overdueTasks = useMemo(
     () => allTodos.filter((t) => !t.completed && t.dueDate < todayIso),
     [allTodos, todayIso]
@@ -155,6 +181,17 @@ export default function TasksPage() {
     () => allTodos.filter((t) => t.dueDate === customDate),
     [allTodos, customDate]
   );
+
+  const pastTasks = useMemo(() => allTodos.filter((t) => t.dueDate < todayIso), [allTodos, todayIso]);
+  const pastGroups = useMemo(() => {
+    const map = new Map<string, TodoTask[]>();
+    for (const t of pastTasks) {
+      const list = map.get(t.dueDate) || [];
+      list.push(t);
+      map.set(t.dueDate, list);
+    }
+    return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a)); // newest first
+  }, [pastTasks]);
 
   const upcomingGroups = useMemo(() => {
     const upcoming = allTodos.filter((t) => t.dueDate >= todayIso);
@@ -351,6 +388,7 @@ export default function TasksPage() {
         <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 p-1 border border-zinc-200 dark:border-zinc-800 self-start sm:self-auto">
           {(
             [
+              { id: 'past', label: 'Past', count: overdueTasks.length },
               { id: 'today', label: 'Today', count: todayTasks.filter((t) => !t.completed).length },
               { id: 'tomorrow', label: 'Tomorrow', count: tomorrowTasks.filter((t) => !t.completed).length },
               { id: 'upcoming', label: 'Upcoming', count: allTodos.filter((t) => !t.completed && t.dueDate >= todayIso).length },
@@ -363,6 +401,8 @@ export default function TasksPage() {
               onClick={() => {
                 setView(tab.id);
                 setFormDateOverride(null);
+                setSelecting(false);
+                setSelected(new Set());
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                 view === tab.id
@@ -395,6 +435,17 @@ export default function TasksPage() {
               </p>
             </div>
           </div>
+          <div className="flex gap-2 shrink-0 self-start sm:self-auto">
+          {view !== 'past' && (
+            <button
+              type="button"
+              onClick={() => setView('past')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-800 dark:text-amber-200 hover:bg-amber-500/10 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Review</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => carryOverMutation.mutate()}
@@ -404,6 +455,7 @@ export default function TasksPage() {
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{carryOverMutation.isPending ? 'Moving...' : 'Move All to Today'}</span>
           </button>
+          </div>
         </div>
       )}
 
@@ -437,7 +489,8 @@ export default function TasksPage() {
         </div>
       )}
 
-      {/* Quick-Add Task Form */}
+      {/* Quick-Add Task Form (not on Past: you add tasks for today or later) */}
+      {view !== 'past' && (
       <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm dark:shadow-none">
         <form onSubmit={handleCreateSubmit} className="space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -540,11 +593,121 @@ export default function TasksPage() {
           )}
         </form>
       </div>
+      )}
 
       {/* Main Task Display */}
       {isLoading ? (
         <div className="py-16 flex justify-center">
           <div className="w-7 h-7 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : view === 'past' ? (
+        <div className="space-y-4">
+          {/* Past days toolbar */}
+          <div className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Past days</h3>
+              <p className="text-[11px] text-zinc-500">
+                {pastTasks.length} {pastTasks.length === 1 ? 'task' : 'tasks'} · {overdueTasks.length} unfinished
+              </p>
+            </div>
+            {pastTasks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selecting ? (
+                  <>
+                    <button type="button" onClick={() => toggleSelected(pastTasks.map((t) => t.id), true)} className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                      All
+                    </button>
+                    <button type="button" onClick={() => setSelected(new Set(pastTasks.filter((t) => t.completed).map((t) => t.id)))} className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                      Done ones
+                    </button>
+                    <button type="button" onClick={() => setSelected(new Set(overdueTasks.map((t) => t.id)))} className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                      Unfinished
+                    </button>
+                    <button type="button" onClick={() => { setSelecting(false); setSelected(new Set()); }} className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer">
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selected.size === 0}
+                      onClick={() => setConfirmBulk(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete {selected.size > 0 ? selected.size : ''}
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setSelecting(true)} className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                    Select
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {pastGroups.length === 0 ? (
+            <div className="bg-white dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center">
+              <History className="w-8 h-8 text-zinc-400 mx-auto mb-3" />
+              <p className="text-xs text-zinc-500">No tasks from earlier days.</p>
+            </div>
+          ) : (
+            pastGroups.map(([dateStr, items]) => {
+              const done = items.filter((i) => i.completed).length;
+              const allOn = items.every((i) => selected.has(i.id));
+              return (
+                <div key={dateStr} className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm dark:shadow-none space-y-3">
+                  <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800/80">
+                    <label className={`flex items-center gap-2 ${selecting ? 'cursor-pointer' : ''}`}>
+                      {selecting && (
+                        <input type="checkbox" checked={allOn} onChange={() => toggleSelected(items.map((i) => i.id), !allOn)} className="accent-rose-500 w-4 h-4" aria-label={`Select all tasks on ${dateStr}`} />
+                      )}
+                      <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{formatFriendlyDate(dateStr, todayIso, tomorrowIso)}</h3>
+                      <span className="text-[11px] font-mono text-zinc-400">{dateStr}</span>
+                    </label>
+                    <span className={`text-xs font-semibold ${done === items.length ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}`}>
+                      {done} / {items.length} done
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {selecting
+                      ? items.map((t) => (
+                          <label key={t.id} className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer ${selected.has(t.id) ? 'border-rose-500/50 bg-rose-500/5' : 'border-zinc-200 dark:border-zinc-800'}`}>
+                            <input type="checkbox" checked={selected.has(t.id)} onChange={(e) => toggleSelected([t.id], e.target.checked)} className="accent-rose-500 w-4 h-4" />
+                            <span className={`flex-1 min-w-0 truncate text-sm ${t.completed ? 'line-through text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}`}>{t.title}</span>
+                            <span className={`text-[10px] font-semibold uppercase ${t.completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                              {t.completed ? 'Done' : 'Unfinished'}
+                            </span>
+                          </label>
+                        ))
+                      : items.map(renderTaskRow)}
+                  </div>
+                </div>
+              );
+            })
+          )}
+
+          {confirmBulk && (
+            <Sheet
+              title={`Delete ${selected.size} ${selected.size === 1 ? 'task' : 'tasks'}?`}
+              icon={<Trash2 className="w-5 h-5 text-rose-500" />}
+              onClose={() => setConfirmBulk(false)}
+              onSubmit={(e) => {
+                e.preventDefault();
+                bulkDeleteMutation.mutate([...selected]);
+              }}
+              footer={
+                <>
+                  <button type="button" onClick={() => setConfirmBulk(false)} className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium rounded-xl cursor-pointer">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={bulkDeleteMutation.isPending} className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-50">
+                    {bulkDeleteMutation.isPending ? 'Deleting...' : 'Delete'}
+                  </button>
+                </>
+              }
+            >
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">These tasks will be deleted for good. This can't be undone.</p>
+            </Sheet>
+          )}
         </div>
       ) : view === 'upcoming' ? (
         <div className="space-y-5">
