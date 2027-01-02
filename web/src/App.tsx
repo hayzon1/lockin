@@ -12,6 +12,7 @@ import InstallGate, { shouldAskToInstall } from './components/onboarding/Install
 import LandingPage from './pages/LandingPage';
 import AwardsPage from './pages/AwardsPage';
 import AwardWatcher from './components/luxe/AwardWatcher';
+import RankWatcher from './components/luxe/RankWatcher';
 import DashboardPage from './pages/DashboardPage';
 import TasksPage from './pages/TasksPage';
 import GoalsPage from './pages/GoalsPage';
@@ -138,9 +139,11 @@ function MainApp() {
       />
     )}
     <AwardWatcher />
+    <RankWatcher />
     <AppLayout currentTab={currentTab} setCurrentTab={setCurrentTab}>
       {currentTab === 'dashboard' && (
         <DashboardPage
+          onNavigateToAwards={() => setCurrentTab('awards')}
           onNavigateToPeriods={() => setCurrentTab('periods')}
           onNavigateToTasks={() => setCurrentTab('tasks')}
         />

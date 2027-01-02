@@ -634,6 +634,27 @@ export async function deleteQuitSlip(token: string, slipId: string, today: strin
 }
 
 // LOCKIN Awards: every habit run, newest first, with its trophy.
+export interface Rank {
+  xp: number;
+  rank: number; // ladder position from 0 (Novice)
+  rankName: string;
+  nextRank: number | null;
+  nextRankName: string | null;
+  nextRankXp: number | null;
+  rankStartXp: number;
+  todayXp: number;
+  seenRank: number;
+}
+
+export async function getRank(): Promise<Rank> {
+  const { data } = await api.get<ApiResponse<Rank>>('/rank');
+  return data.data;
+}
+
+export async function markRankSeen(rank: number): Promise<void> {
+  await api.post('/rank/seen', { rank });
+}
+
 export async function getAwards(): Promise<RunAward[]> {
   const { data } = await api.get<ApiResponse<RunAward[]>>('/awards');
   return data.data;

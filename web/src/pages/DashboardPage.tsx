@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CountInput from '../components/CountInput';
 import HabitReminderSheet from '../components/HabitReminderSheet';
+import RankCard from '../components/RankCard';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../services/api';
 import type { DailyChecklist, DailyChecklistItem } from '../types';
@@ -40,9 +41,10 @@ import {
 interface DashboardPageProps {
   onNavigateToPeriods: () => void;
   onNavigateToTasks?: () => void;
+  onNavigateToAwards?: () => void;
 }
 
-export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }: DashboardPageProps) {
+export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks, onNavigateToAwards }: DashboardPageProps) {
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
   const [chartMode, setChartMode] = useState<'count' | 'percentage'>('percentage');
@@ -167,6 +169,7 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
       queryClient.invalidateQueries({ queryKey: ['habitAnalytics'] });
       queryClient.invalidateQueries({ queryKey: ['insights'] });
       queryClient.invalidateQueries({ queryKey: ['awards'] });
+      queryClient.invalidateQueries({ queryKey: ['rank'] });
     }
   };
 
@@ -471,6 +474,8 @@ export default function DashboardPage({ onNavigateToPeriods, onNavigateToTasks }
           </p>
         </div>
       </div>
+
+      <RankCard onOpen={onNavigateToAwards} />
 
       <TodaysLessons />
       <StoryNudge

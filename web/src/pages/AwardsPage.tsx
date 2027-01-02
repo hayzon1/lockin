@@ -5,6 +5,8 @@ import * as api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Award, { TIERS, tierFor, trophySvg } from '../components/luxe/Award';
 import type { RunAward } from '../types';
+import RankCard from '../components/RankCard';
+import { RANKS, rankEmblemSvg } from '../lib/ranks';
 
 // The trophy cabinet: one trophy per habit run. The run's length picks the trophy, and it is
 // earned when the run ends with at least 50% overall. Ongoing runs show their trophy greyed out.
@@ -32,6 +34,8 @@ export default function AwardsPage() {
   const [open, setOpen] = useState<RunAward | null>(null);
 
   const { data: runs = [], isLoading } = useQuery({ queryKey: ['awards'], queryFn: api.getAwards });
+  const { data: rank } = useQuery({ queryKey: ['rank'], queryFn: api.getRank, meta: { silent: true } });
+  const [ladderSvgs] = useState(() => RANKS.map((_, i) => rankEmblemSvg(i)));
 
   const earned = runs.filter((r) => r.earned);
   const best = earned.reduce((m, r) => Math.max(m, r.tier ?? 0), 0);
@@ -104,11 +108,44 @@ export default function AwardsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Trophy cabinet</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Rank and trophies</h2>
         <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Every habit run has a trophy. Finish it at {PASS}% or more and it's yours.
+          Show up every day to climb the ranks. Finish a habit run at {PASS}% or more to earn its trophy.
         </p>
       </div>
+
+      {/* Rank */}
+      <section className="space-y-3">
+        <h3 className="text-[11px] uppercase tracking-wider text-zinc-500">Your rank</h3>
+        <RankCard />
+        <div className={`${card} p-3 sm:p-4`}>
+          <div className="grid grid-cols-5 gap-x-2 gap-y-3">
+            {RANKS.map((r, i) => {
+              const reached = rank ? i <= rank.rank : i === 0;
+              return (
+                <div key={r.name} className="flex flex-col items-center text-center" title={`${r.name}: ${r.xp.toLocaleString()} XP`}>
+                  <div
+                    className={`w-9 sm:w-11 aspect-[4/5] ${reached ? '' : 'opacity-[0.2] grayscale'}`}
+                    style={rank && i === rank.rank ? { filter: `drop-shadow(0 4px 10px ${r.color}88)` } : undefined}
+                    aria-hidden="true"
+                    dangerouslySetInnerHTML={{ __html: ladderSvgs[i] }}
+                  />
+                  <span className={`mt-1 text-[10px] sm:text-[11px] leading-tight font-semibold ${reached ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-600'}`}>
+                    {r.name}
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] text-zinc-500 tabular-nums">{r.xp.toLocaleString()}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-[11px] text-zinc-500 leading-relaxed">
+            Each day earns up to 10 XP, more when more habits are due (1 habit: 4, 5 or more: 10), times how much you finished.
+            A perfect day adds half again, and every trophy adds a bonus. Ranks never go down.
+          </p>
+        </div>
+      </section>
+
+      <h3 className="text-[11px] uppercase tracking-wider text-zinc-500 -mb-3">Trophies</h3>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className={`${card} p-4 sm:p-5`}>

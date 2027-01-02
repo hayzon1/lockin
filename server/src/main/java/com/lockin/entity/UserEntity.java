@@ -46,6 +46,13 @@ public class UserEntity {
     @Column(name = "deletion_scheduled_at", insertable = false, updatable = false)
     private Instant deletionScheduledAt;
 
+    // Highest rank whose rank-up show the user has seen (see RankService).
+    @Column(name = "rank_seen", nullable = false)
+    private int rankSeen = 0;
+
+    public int getRankSeen() { return rankSeen; }
+    public void setRankSeen(int rankSeen) { this.rankSeen = rankSeen; }
+
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private UserPreferencesEntity preferences;
 

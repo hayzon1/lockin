@@ -89,12 +89,12 @@ function trophyMarkup(t: Tier, engrave?: string, shine = false): string {
 </svg>`;
 }
 
-function prettyDate(iso: string) {
+export function prettyDate(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-const SPARKS = Array.from({ length: 26 }, (_, i) => ({
+export const SPARKS = Array.from({ length: 26 }, (_, i) => ({
   left: `${(i * 37) % 100}%`,
   top: `${((i * 53) % 92) + 4}%`,
   size: (i % 3) + 1.5,
@@ -173,7 +173,36 @@ export default function Award({ name, days, todayIso, runName, score, onClose }:
   );
 }
 
-async function drawAwardCard(tier: Tier, name: string, todayIso: string, runLine: string): Promise<Blob> {
+function drawAwardCard(tier: Tier, name: string, todayIso: string, runLine: string): Promise<Blob> {
+  return drawStageCard({
+    svg: trophySvg(tier),
+    engrave: `${tier.days} DAYS`,
+    glow: tier.glow,
+    kicker: `LOCKIN Awards ${todayIso.slice(0, 4)}`,
+    tierLine: `${tier.metal} · ${tier.days}-day run`,
+    title: tier.title,
+    toLabel: 'Awarded to',
+    name,
+    line: runLine,
+    dateIso: todayIso,
+  });
+}
+
+export interface StageCard {
+  svg: string; // the art, 200x260 viewBox
+  engrave?: string; // text on the plinth band, drawn here because SVG images load no fonts
+  glow: string;
+  kicker: string;
+  tierLine: string;
+  title: string;
+  toLabel: string;
+  name: string;
+  line: string;
+  dateIso: string;
+}
+
+/** The 1080x1350 share card used by awards and rank-ups: spotlights, art, titles. */
+export async function drawStageCard(o: StageCard): Promise<Blob> {
   try {
     await Promise.all([
       document.fonts.load('400 120px "Instrument Serif"'),
@@ -215,8 +244,8 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string, runLine
   beam(W - 120, -1);
 
   const halo = g.createRadialGradient(W / 2, 470, 0, W / 2, 470, 460);
-  halo.addColorStop(0, hexA(tier.glow, 0.35));
-  halo.addColorStop(1, hexA(tier.glow, 0));
+  halo.addColorStop(0, hexA(o.glow, 0.35));
+  halo.addColorStop(1, hexA(o.glow, 0));
   g.fillStyle = halo;
   g.fillRect(0, 0, W, H);
 
@@ -246,37 +275,39 @@ async function drawAwardCard(tier: Tier, name: string, todayIso: string, runLine
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
     img.onerror = () => reject(new Error('trophy'));
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(trophySvg(tier));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg);
   });
   const tw = 440;
   const th = tw * 1.3;
   const ty = 150;
   g.drawImage(img, (W - tw) / 2, ty, tw, th);
-  g.fillStyle = '#3b2a0a';
   g.textAlign = 'center';
-  g.font = '700 20px "JetBrains Mono Variable", monospace';
-  g.fillText(spaced(`${tier.days} DAYS`), W / 2, ty + (236.8 / 260) * th);
+  if (o.engrave) {
+    g.fillStyle = '#3b2a0a';
+    g.font = '700 20px "JetBrains Mono Variable", monospace';
+    g.fillText(spaced(o.engrave), W / 2, ty + (236.8 / 260) * th);
+  }
 
   const mono = (t: string, y: number, color: string, size: number) => {
     g.font = `600 ${size}px "JetBrains Mono Variable", ui-monospace, monospace`;
     g.fillStyle = color;
     g.fillText(spaced(t.toUpperCase()), W / 2, y);
   };
-  mono(`LOCKIN Awards ${todayIso.slice(0, 4)}`, 110, 'rgba(230,204,154,0.95)', 26);
-  mono(`${tier.metal} · ${tier.days}-day run`, 820, hexA(tier.glow, 0.95), 22);
+  mono(o.kicker, 110, 'rgba(230,204,154,0.95)', 26);
+  mono(o.tierLine, 820, hexA(o.glow, 0.95), 22);
   g.font = '400 110px "Instrument Serif", Georgia, serif';
   g.fillStyle = '#ffffff';
-  g.fillText(tier.title, W / 2, 940);
+  g.fillText(o.title, W / 2, 940);
   g.font = '400 40px "Instrument Serif", Georgia, serif';
   g.fillStyle = 'rgba(212,212,216,0.85)';
-  g.fillText('Awarded to', W / 2, 1020);
+  g.fillText(o.toLabel, W / 2, 1020);
   g.font = 'italic 400 84px "Instrument Serif", Georgia, serif';
   g.fillStyle = '#e6cc9a';
-  g.fillText(name || 'You', W / 2, 1100);
+  g.fillText(o.name || 'You', W / 2, 1100);
   g.font = '400 30px "Inter Variable", system-ui, sans-serif';
   g.fillStyle = 'rgba(212,212,216,0.8)';
-  g.fillText(runLine, W / 2, 1165);
-  mono(prettyDate(todayIso), 1215, 'rgba(161,161,170,0.9)', 20);
+  g.fillText(o.line, W / 2, 1165);
+  mono(prettyDate(o.dateIso), 1215, 'rgba(161,161,170,0.9)', 20);
   mono('TOO TUFF / BULLETPROOF MINDSET', 1270, 'rgba(161,161,170,0.7)', 16);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
