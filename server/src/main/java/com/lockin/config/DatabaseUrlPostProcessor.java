@@ -170,8 +170,12 @@ public class DatabaseUrlPostProcessor implements EnvironmentPostProcessor {
                 }
             }
             if (!hasSslMode) {
+                // Neon and other public hosts need SSL. Railway's private network (*.railway.internal)
+                // and a local database don't offer it, so a forced SSL would fail there.
+                boolean privateHost = host != null && (host.endsWith(".railway.internal")
+                        || host.equals("localhost") || host.equals("127.0.0.1"));
                 if (cleanQuery.length() > 0) cleanQuery.append('&');
-                cleanQuery.append("sslmode=require");
+                cleanQuery.append(privateHost ? "sslmode=disable" : "sslmode=require");
             }
             if (pooled && !hasPrepareThreshold) {
                 if (cleanQuery.length() > 0) cleanQuery.append('&');
